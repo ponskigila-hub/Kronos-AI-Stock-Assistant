@@ -1,8 +1,8 @@
 # Kronos AI Stock Assistant
 
 <p align="center">
-  <img src="docs/demo.webp" width="800"
-       alt="Kronos in 10 seconds: type a ticker on the home page, open its Stock page with chart, stats and next steps, then run a Kronos forecast with a high, centre and low price range">
+  <img src="docs/demo.webp" width="900"
+       alt="Kronos demo: type NVDA on the home page, open its Stock page with chart, stats and next steps, then run a Kronos forecast that shows a high, centre and low price range">
 </p>
 
 <p align="center"><em>Type a ticker → read the Stock page → run a forecast. Full tour in <a href="FEATURES.md">FEATURES.md</a>.</em></p>
@@ -24,15 +24,15 @@ The core forecasting engine is the open-source Kronos model. This project wraps 
 
 | Feature | Description |
 |---------|-------------|
-| **Kronos forecasting** | Multi-horizon OHLCV predictions with optional multi-sample paths & confidence bands |
+| **Kronos forecasting** | Daily OHLCV forecast with a high / centre / low range. The range is floored at the stock's own historical volatility, so it is never unrealistically narrow |
 | **Conversational chat** | Rule-based intents (forecast, compare, why, risks, news, fundamentals, backtest, watchlist, …). Optional **Gemini** for free-form chat + smoother explanations when `GEMINI_API_KEY` is set |
 | **Technical indicators** | SMA/EMA, RSI, MACD, Bollinger, ATR, support/resistance, regime detection |
-| **News & sentiment** | Aggregated headlines (yfinance primary, optional Finnhub/NewsAPI) with simple sentiment |
-| **Fundamentals** | Key ratios, earnings dates, analyst consensus (via yfinance) + invest-plan checklist |
+| **News & sentiment** | Aggregated headlines (yfinance primary, optional Finnhub/NewsAPI) with simple word-count sentiment. Sentiment can widen the forecast range but does not move the centre; daily scores are logged so they can be tested later |
+| **Fundamentals** | Key ratios, earnings dates, analyst consensus (via yfinance), plus **Graham value**: Benjamin Graham's formula, Graham Number and a 2/3 "buy below" price |
 | **Stock screener** | Universe (S&P 500 / NASDAQ-100 / Dow / custom) → metrics → filters → score → optional Kronos re-rank |
 | **Watchlist** | Per-user favorites, **per-ticker notes**, **entry zones** (buy range), **correlation matrix** + heatmap |
 | **Backtesting** | Walk-forward validation, baselines (naive, drift, MA, linear, ARIMA), metrics, regime analysis; **Diebold–Mariano** pairwise significance (`backtesting/significance.py`) |
-| **Invest plan** | Long-term entry zone, stop, T1–T3 targets, fundamental checklist |
+| **Invest plan** | Long-term entry zone, stop, T1–T3 targets, fundamental checklist, plus a **Time Machine odds check**: how often the stock's own past daily moves hit each target before the stop (10,000 replays + every real past start day) |
 | **Day Trade desk** | Scanner, entry timer, exit planner, risk sizing (pure Python, no Claude, no broker) |
 | **Paper trading** | Demo portfolio (preview, buys, P&amp;L) against live prices |
 | **Relative valuation** | Peer multiples (P/E, EV/EBITDA, etc.) with scenario ranges |
@@ -139,7 +139,9 @@ StockAssistant.handle_message()
 - **Hybrid tokenization** with Binary Spherical Quantization (BSQuantizer) that compresses continuous OHLCV into discrete tokens.
 - Autoregressive multi-step prediction of future OHLCV bars.
 - Supports multi-sample generation (temperature / top-p) to produce distribution of paths → confidence bands.
-- Small inference tweaks in this fork: GPU auto-detect (CUDA/MPS), CPU thread limiting, continuity bias correction (anchor first predicted close to last observed close).
+- Small inference tweaks in this fork: GPU auto-detect (CUDA/MPS), CPU thread limiting, continuity bias correction (anchor first predicted close to last observed close), one inference at a time (the model's rotary cache is shared), and a range floored at ±1.28 σ√t of the stock's historical daily returns.
+- Only **completed** daily candles are used: during market hours today's unfinished bar is dropped.
+- News and analyst targets **do not** move the forecast centre by default (`FORECAST_NEWS_NUDGE`, `FORECAST_ANALYST_NUDGE` = 0): neither has been validated, and past news cannot be replayed for a backtest. They still appear as context and can widen the range.
 - Model weights loaded from Hugging Face (`NeoQuasar/Kronos-base` by default; mini/small variants configurable).
 
 ### 2. Data pipeline
@@ -180,10 +182,14 @@ Universe → concurrent download (cached) → metrics → filters → weighted s
 - Metrics: MAE, RMSE, MAPE, directional accuracy, Sharpe-like stats, drawdown, etc.
 - Regime splitting and residual diagnostics (normality, autocorrelation, heteroscedasticity).
 - **Diebold–Mariano** test for paired forecast-error comparison vs baselines (see `backtesting/significance.py` and `BACKTEST_README.md`).
+- **Range check**: how often the real price landed inside the forecast range (well calibrated ≈ 80%). Kronos runs with a fixed seed so results repeat, and the report warns when fewer than 30 forecasts were tested.
 - See `BACKTEST_README.md` for full details.
 
 ### 8. Additional modules
-- **Relative valuation**: peer-group multiples, not DCF; transparent and offline-testable.
+- **Relative valuation**: peer-group multiples; transparent and offline-testable.
+- **Graham value** (`assistant/deep_research.py`): V = EPS × (8.5 + 2g) × 4.4 / Y, with growth g capped at 0–15% and Y the AAA-grade bond yield (`GRAHAM_BOND_YIELD_US` / `_ID`). Skipped for loss-making companies or when the financial-statement currency differs from the price currency. Least meaningful for banks and fast-growing tech.
+- **Time Machine** (`assistant/timemachine.py`): a no-model odds check for a long plan. Gaps through the stop fill at the open; a day that touches both levels counts as the stop. The verdict uses the less favourable of the replays and the real history.
+- **Sentiment log**: each day's headline sentiment per ticker is saved to the `news_sentiment` table, so whether sentiment predicts returns can be tested once enough days are collected.
 - **Paper trading simulation**: “buy” at real price today, track P&L against future real prices (complements historical backtests).
 - **Portfolio helpers**: correlation matrix + heatmap for the watchlist, basic multi-ticker analysis.
 - **Watchlist annotations**: per-ticker free-text notes and entry zones (low/high buy range) on the Watchlist page (`assistant/watchlist_extras.py`).
@@ -227,6 +233,9 @@ All settings are overridable via environment variables (see `.env.example`):
 | `KRONOS_DATABASE_PATH` | `assistant_data/kronos.db` | SQLite database path |
 | `FINNHUB_API_KEY` / `NEWSAPI_API_KEY` | — | Optional news fallbacks |
 | `TWELVEDATA_API_KEY` | — | Optional secondary market-data provider |
+| `FORECAST_NEWS_NUDGE` | `0` | Max share news sentiment may shift the forecast centre (off: not validated) |
+| `FORECAST_ANALYST_NUDGE` | `0` | Pull of the centre toward the analyst target, at a 12-month pace (off: not validated) |
+| `GRAHAM_BOND_YIELD_US` / `GRAHAM_BOND_YIELD_ID` | `5.0` / `6.8` | AAA bond yield (%) used in the Graham formula for US / IDX tickers |
 
 ---
 
@@ -238,7 +247,7 @@ python webapp/app.py
 WEBAPP_DEBUG=false WEBAPP_PORT=8080 python webapp/app.py
 ```
 
-Pages: Chat · Forecast · Screener · Backtest · Watchlist · Valuation · News.
+Main menu: **Home · Forecast · Stock · Watchlist · Chat**. Everything else (Screener, Backtest, Fundamentals, Compare peers, Invest plan, Day trade, Demo trading, News, Research) is under **More**. The footer links to the Privacy, Terms, Cookies and Refunds pages and to "Delete my data". See [FEATURES.md](FEATURES.md) for what each page does.
 
 See `DEPLOYMENT.md` for Heroku / Docker / reverse-proxy notes and bot setup.
 
@@ -254,7 +263,8 @@ pytest tests/ -q
 
 ## Known limitations
 
-- Kronos is a research foundation model; it does **not** incorporate real-time news, order-book, or fundamental surprises into the numerical forecast itself (those appear only in the surrounding explanation / screener).
+- Kronos reads prices and volume only. News, order books and fundamental surprises are **not** in the numerical forecast; they appear as context and in the range width.
+- On CPU it is slow: a forecast takes about 4–9 minutes, an Invest plan up to 10, a full backtest about 45. A CUDA GPU is much faster.
 - No portfolio optimization or risk-factor neutralization — forecasts are raw signals.
 - Screener historical walk-forward evaluation is out of scope of the current module (single-screen is look-ahead-free).
 - Free-tier data providers (yfinance, free news APIs) have rate limits and occasional gaps.
@@ -277,5 +287,7 @@ Kronos model: [Shi et al., 2025 — “Kronos: A Foundation Model for the Langua
   url={https://arxiv.org/abs/2508.02739},
 }
 ```
+
+Day-trade tools and the Time Machine method are adapted from [day-trader-skill](https://github.com/jakeschincariol/day-trader-skill) by Jake Schincariol (MIT License).
 
 Licensed under the MIT License (see `LICENSE`).
