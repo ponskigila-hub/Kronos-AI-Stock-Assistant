@@ -96,3 +96,46 @@ def test_media_url_works_outside_a_request(tmp_path, monkeypatch):
     from webapp import app as webapp_app
     monkeypatch.setitem(webapp_app.SERVABLE_ROOTS, "tmp", str(tmp_path))
     assert webapp_app._to_url(str(tmp_path / "chart.png")) == "/media/tmp/chart.png"
+
+
+def test_walk_forward_scores_band_coverage():
+    import numpy as np
+    import pandas as pd
+    from backtesting import metrics
+    from backtesting.walk_forward import WalkForwardValidator
+
+    n = 80
+    df = pd.DataFrame({"timestamps": pd.bdate_range("2026-01-01", periods=n),
+                       "open": np.arange(n, dtype=float) + 100, "close": np.arange(n, dtype=float) + 100})
+
+    def predict_fn(train_df, h):
+        last = float(train_df["close"].iloc[-1])
+        path = np.full(h, last)
+        predict_fn.last_band = (path - 1000, path + 0.5)  # misses the steady uptrend from above
+        return path
+
+    res = WalkForwardValidator(min_train_size=40, step_size=10, horizons=(5,)).run(df, predict_fn, verbose=False)[5]
+    assert {"pred_low", "pred_high"} <= set(res.columns)
+    assert metrics.compute_all_metrics(res)["band_coverage"] == 0.0
+
+
+def test_news_sentiment_is_logged_once_per_day(tmp_path, monkeypatch):
+    import sqlite3
+    from assistant import db
+    monkeypatch.setattr(db, "DATABASE_PATH", str(tmp_path / "t.db"))
+    db.record_news_sentiment("aapl", 0.2, ["Apple beats estimates"])
+    db.record_news_sentiment("AAPL", -0.1, ["Apple misses", "Apple cuts guidance"])
+    rows = sqlite3.connect(str(tmp_path / "t.db")).execute(
+        "SELECT ticker, avg_score, n_items FROM news_sentiment").fetchall()
+    assert rows == [("AAPL", -0.1, 2)]
+
+
+def test_graham_value_formula_and_guards():
+    from assistant.deep_research import graham_value
+    g = graham_value("X", info={"trailingEps": 5.0, "bookValue": 20.0, "earningsGrowth": 0.30,
+                                "currentPrice": 100.0, "currency": "USD", "financialCurrency": "USD"})
+    # growth capped at 15%: 5 * (8.5 + 30) * 4.4 / 5.0 = 169.4 ; sqrt(22.5*5*20) = 47.43
+    assert g["formula_value"] == 169.4 and g["graham_number"] == 47.43
+    assert g["assumptions"]["growth_pct"] == 15.0
+    assert not graham_value("X", info={"trailingEps": -1.0})["available"]
+    assert not graham_value("X", info={"trailingEps": 2.0, "currency": "USD", "financialCurrency": "TWD"})["available"]

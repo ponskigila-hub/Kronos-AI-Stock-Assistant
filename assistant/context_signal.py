@@ -476,7 +476,7 @@ def _detect_market_regime(hist_df=None, ind_df=None) -> str:
 def apply_context_covariate_nudge(
     forecast_result: dict,
     signal: "ContextSignal",
-    max_nudge: float = 0.03,
+    max_nudge: float = None,
 ) -> tuple:
     """Soft-nudge the forecast close path by context score (max ±max_nudge at horizon end).
 
@@ -484,8 +484,11 @@ def apply_context_covariate_nudge(
     Returns (updated_forecast_result, applied: bool).
     """
     import numpy as np
+    from .config import FORECAST_NEWS_NUDGE
 
-    if signal is None:
+    if max_nudge is None:
+        max_nudge = FORECAST_NEWS_NUDGE
+    if signal is None or not max_nudge or max_nudge <= 0:
         return forecast_result, False
     if getattr(signal, "confidence", None) != "high":
         return forecast_result, False

@@ -388,6 +388,9 @@ def _format_quick_backtest_text(ticker, metrics_df, portfolio, horizons, max_win
     lines = [f"Backtest for {ticker} -- {observed_origins} endpoint origins observed "
              f"(requested cap {max_windows}; origins spaced about 30 trading bars apart), "
              f"horizons {list(horizons)} bars (expanding window):"]
+    if observed_origins < 30:
+        lines.append(f"  Caution: {observed_origins} forecasts is a small sample -- one or two lucky or unlucky "
+                     f"windows can swing every number below. Use 30+ windows before trusting a result.")
 
     all_notes = []
     for _, row in kronos_df.iterrows():
@@ -404,6 +407,11 @@ def _format_quick_backtest_text(ticker, metrics_df, portfolio, horizons, max_win
             tagged = f"h={int(row['horizon'])}d: {note}"
             if tagged not in all_notes:
                 all_notes.append(tagged)
+
+    cov = kronos_df.dropna(subset=["band_coverage"]) if "band_coverage" in kronos_df else kronos_df.iloc[0:0]
+    if not cov.empty:
+        lines.append("  Range check (price ended inside the shown P10-P90 range; ~80% is well calibrated): " +
+                     ", ".join(f"h={int(r['horizon'])}: {r['band_coverage'] * 100:.0f}%" for _, r in cov.iterrows()))
 
     # quick comparison vs baselines at the longest horizon
     main_h = max(horizons)

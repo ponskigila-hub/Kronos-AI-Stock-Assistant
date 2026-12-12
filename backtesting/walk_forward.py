@@ -73,6 +73,7 @@ class WalkForwardValidator:
                 actual_window = df.iloc[train_end:train_end + h]
                 try:
                     preds = predict_fn(train_df, h)
+                    band = getattr(predict_fn, "last_band", None)
                 except Exception as e:
                     if verbose:
                         print(f"  horizon {h}: predict_fn failed ({e}); skipping this window")
@@ -85,7 +86,7 @@ class WalkForwardValidator:
                 endpoint = actual_window.iloc[-1]
                 first_bar = actual_window.iloc[0]
                 origin_close = float(train_df.iloc[-1][price_col])
-                results[h].append({
+                row = {
                     "split_date": split_date,
                     "date": endpoint["timestamps"],
                     "horizon": int(h),
@@ -97,6 +98,9 @@ class WalkForwardValidator:
                     "predicted_return": (float(preds[h - 1]) / origin_close) - 1.0,
                     "entry_date": first_bar["timestamps"],
                     "entry_price": float(first_bar.get("open", origin_close)),
-                })
+                }
+                if band is not None and len(band[0]) >= h:
+                    row["pred_low"], row["pred_high"] = float(band[0][h - 1]), float(band[1][h - 1])
+                results[h].append(row)
 
         return {h: pd.DataFrame(rows) for h, rows in results.items()}
