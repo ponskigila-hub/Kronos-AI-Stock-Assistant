@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Kronos — Cookie policy{% endblock %}
+{% block content %}
+<article class="legal">
+  <p class="eyebrow">Legal</p>
+  <h1 class="page-title">Cookie policy</h1>
+  <p class="legal-updated">Last updated {{ updated }}</p>
+
+  <p>Kronos uses <strong>one cookie</strong> and a little browser storage, all strictly necessary for the site to work or to remember a choice you made.
+    There are <strong>no analytics, advertising or tracking cookies</strong>, so we do not show a consent banner — there is nothing optional to accept or reject.</p>
+
+  <table class="legal-table">
+    <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Purpose</th><th scope="col">Duration</th></tr></thead>
+    <tbody>
+      <tr><td><code>session</code></td><td>Cookie (first-party, strictly necessary)</td>
+          <td>Holds a random ID so your watchlist, chats and demo portfolio stay separate from other visitors'. Signed so it cannot be tampered with.</td>
+          <td>12 months, renewed each time you visit</td></tr>
+      <tr><td><code>kronos-theme</code></td><td>Local storage (preference)</td>
+          <td>Remembers whether you chose the light or dark theme.</td><td>Until you clear site data</td></tr>
+      <tr><td><code>kronos-research-prompt</code>, <code>kronos_invest_plan_v1</code></td><td>Session storage (functional)</td>
+          <td>Carries a prompt or your last plan between pages in the same tab.</td><td>Until you close the tab</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Third parties</h2>
+  <p>Fonts are loaded from Google Fonts. Google does not set cookies for this, but your browser does send your IP address to Google when pages load.
+    See the <a href="{{ url_for('privacy_page') }}">Privacy policy</a> for details.</p>
+
+  <h2>Managing cookies</h2>
+  <p>You can delete or block cookies in your browser settings. If you block the session cookie, saved features (watchlist, chat history, demo portfolio)
+    will not work, but you can still browse prices and forecasts.</p>
+
+  <p>If we ever add optional cookies (for example analytics), we will ask for your consent first and update this page.</p>
+
+  <p class="legal-links">See also: <a href="{{ url_for('privacy_page') }}">Privacy policy</a> · <a href="{{ url_for('terms_page') }}">Terms of service</a></p>
+</article>
+{% endblock %}

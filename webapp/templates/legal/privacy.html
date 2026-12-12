@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Kronos — Privacy policy{% endblock %}
+{% block content %}
+<article class="legal">
+  <p class="eyebrow">Legal</p>
+  <h1 class="page-title">Privacy policy</h1>
+  <p class="legal-updated">Last updated {{ updated }}</p>
+
+  <p>This policy explains what information Kronos collects when you use this website, why, who it is shared with,
+    how long it is kept, and how you can delete it. Kronos has no user accounts and does not ask for your name,
+    email address, phone number or payment details.</p>
+
+  <h2>Who is responsible for your data</h2>
+  {% include "legal/_operator.html" %}
+
+  <h2>What we collect and why</h2>
+  <table class="legal-table">
+    <thead><tr><th scope="col">Information</th><th scope="col">Why</th><th scope="col">Kept for</th></tr></thead>
+    <tbody>
+      <tr><td>A random session ID (for example <code>web-3f9a…</code>) stored in a cookie</td>
+          <td>To keep your watchlist, chats and demo portfolio separate from other visitors'. It is not linked to your identity.</td>
+          <td>Until you delete your data or clear your cookies</td></tr>
+      <tr><td>What you save: watchlist tickers, notes, entry zones, research theses, demo trades and screener runs</td>
+          <td>To show them to you again on your next visit.</td>
+          <td>Until you delete them or use “Delete my data” below</td></tr>
+      <tr><td>Chat messages and replies</td>
+          <td>To keep your chat history and answer follow-up questions.</td>
+          <td>Until you delete the chat or use “Delete my data”</td></tr>
+      <tr><td>Numbers you type into calculators (account size, risk %, entry price)</td>
+          <td>To calculate the plan you asked for.</td>
+          <td>Not stored — used for that one calculation only</td></tr>
+      <tr><td>Technical request data (IP address, browser type, pages requested)</td>
+          <td>Recorded automatically in server logs to keep the service running and secure.</td>
+          <td>Short-term server logs only</td></tr>
+    </tbody>
+  </table>
+  <p>Please do not type personal or sensitive information (such as your name, ID numbers, account numbers or passwords)
+    into chat messages or notes — the service does not need it.</p>
+  <p>We do not use analytics, advertising or tracking tools, we do not build profiles of you, and we do not sell or rent your information.</p>
+
+  <h2>Who your information is shared with</h2>
+  <ul>
+    <li><strong>Market data and news providers</strong> (Yahoo Finance; and, where configured, Finnhub, NewsAPI, Twelve Data and Alpha Vantage)
+      receive the <em>ticker symbols</em> you look up, from our server — not your session ID or anything you wrote.</li>
+    {% if gemini_enabled %}
+    <li><strong>Google (Gemini API)</strong> receives the text of free-form chat questions and recent messages from that chat, so it can write a reply,
+      and may receive forecast explanations to reword. Google processes this under its own terms and privacy policy and may store it;
+      depending on the plan used, Google may use it to improve its services.</li>
+    {% endif %}
+    <li><strong>Google Fonts</strong>: the site's fonts are loaded from Google's servers, so your browser sends your IP address to Google when pages load.</li>
+    <li>Our <strong>hosting provider</strong>, which stores the data on our behalf.</li>
+    <li>Authorities, where we are legally required to.</li>
+  </ul>
+  <p>Some of these providers are located outside your country (for example in the United States), so your information may be processed there.</p>
+
+  <h2>Legal basis</h2>
+  <p>We process this information because it is needed to provide the features you choose to use, and for our legitimate interest in keeping the
+    service working and secure. Where the law of your country requires consent, using a feature that saves data (such as saving a note or sending a chat)
+    is how you give it, and you can withdraw it at any time by deleting the data.</p>
+
+  <h2>Your rights</h2>
+  <p>Depending on where you live — for example under Indonesia's Personal Data Protection Law (UU No. 27/2022) or the EU/UK GDPR — you can ask to
+    access, correct, download or delete your information, object to or restrict its use, and complain to your data-protection authority.
+    You can download your watchlist from the Watchlist page and delete everything below. For any other request, contact us using the details above.</p>
+
+  <h2>Children</h2>
+  <p>Kronos is for adults (18+) and is not directed at children. We do not knowingly collect information from children.
+    If you believe a child has used the service, contact us and we will delete the data.</p>
+
+  <h2>Security</h2>
+  <p>Session cookies are signed, sent only over HTTPS when the site is deployed, and not readable by page scripts. No system is perfectly secure,
+    which is another reason not to enter sensitive information.</p>
+
+  <h2 id="delete">Delete my data</h2>
+  <p>This permanently deletes your watchlist, notes, entry zones, research theses, demo portfolio, screener history and chat history from this server
+    (including its backups), then resets your session. It cannot be undone.</p>
+  <form method="post" action="{{ url_for('privacy_delete') }}" class="legal-delete">
+    <label class="legal-check"><input type="checkbox" name="confirm" value="yes" required>
+      I understand this permanently deletes my saved data</label>
+    <button type="submit" class="btn btn-danger">Delete my data</button>
+  </form>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the new version will be posted here with a new date.</p>
+
+  <p class="legal-links">See also: <a href="{{ url_for('terms_page') }}">Terms of service</a> ·
+    <a href="{{ url_for('cookies_page') }}">Cookie policy</a> · <a href="{{ url_for('refunds_page') }}">Refund policy</a></p>
+</article>
+{% endblock %}

@@ -166,6 +166,14 @@ MARKET_DATA_FALLBACK_PROVIDER = os.getenv("MARKET_DATA_FALLBACK_PROVIDER", "")
 # understanding and explanations more fluent. Everything works without it
 # via the rule-based assistant/nlp.py + assistant/explain.py.
 # ---------------------------------------------------------------------------
+# --- Operator / business details shown on the legal pages and footer ---
+# Required by privacy law (who controls the data and how to reach them).
+# Leave blank only for private local use; set them before going public.
+OPERATOR_NAME = os.getenv("OPERATOR_NAME", "")
+OPERATOR_EMAIL = os.getenv("OPERATOR_EMAIL", "")
+OPERATOR_ADDRESS = os.getenv("OPERATOR_ADDRESS", "")
+OPERATOR_COUNTRY = os.getenv("OPERATOR_COUNTRY", "")
+
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 # Hard ceiling on how long the purely-cosmetic wording polish step

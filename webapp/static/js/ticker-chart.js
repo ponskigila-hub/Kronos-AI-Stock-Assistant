@@ -228,7 +228,7 @@
               <span>High <strong>$${a.target_high != null ? a.target_high.toFixed(2) : "n/a"}</strong></span>
             </div>
           ` : ""}
-          <p class="ticker-chart-source-note">Analyst consensus via Yahoo Finance -- not a TradingView feed (this app has no TradingView integration), shown here as the closest equivalent already used elsewhere in the app.</p>
+          <p class="ticker-chart-source-note">Analyst consensus via Yahoo Finance.</p>
         </div>
       `);
     }

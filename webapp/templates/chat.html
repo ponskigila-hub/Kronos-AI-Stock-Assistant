@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Kronos — Research Chat{% endblock %}
 {% block body_class %}page-chat{% endblock %}
+{% block footer %}{% endblock %}
 {% block content %}
 <div class="chat-shell" id="claudeChat">
   <!-- Session sidebar (Gemini-style history) -->
@@ -24,7 +25,7 @@
         <div class="chat-welcome-spark" aria-hidden="true">✦</div>
         <h1 class="research-title chat-welcome-title">Welcome back to <span class="chat-welcome-brand">Kronos</span></h1>
         <p class="research-sub chat-welcome-sub">
-          Your intelligent research companion for smarter financial decisions.
+          Ask about any stock — forecasts, news, comparisons and risks, explained in plain language.
         </p>
         <div class="style-chips chat-quick-actions" id="styleChips" role="tablist" aria-label="Quick actions">
           <button type="button" class="style-chip chat-qa-btn" data-style="forecast" data-prompt="Forecast AAPL for 14 days and explain the path in plain language, including the uncertainty band.">Analyze a Stock</button>
@@ -70,7 +71,7 @@
           </div>
           <div class="ticker-suggest" id="tickerSuggest"></div>
         </form>
-        <p class="claude-footnote">Powered by advanced AI · Research scenarios, not advice</p>
+        <p class="claude-footnote">Chats are saved so you can reopen them{% if gemini_enabled %}, and general questions are answered by Google Gemini{% endif %}. Don't share personal details. Research scenarios, not advice · <a href="{{ url_for('privacy_page') }}">Privacy</a></p>
       </div>
     </div>
   </div>

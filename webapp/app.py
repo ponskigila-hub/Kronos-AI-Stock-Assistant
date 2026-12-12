@@ -52,6 +52,15 @@ from jobs import JobManager
 
 app = Flask(__name__)
 app.secret_key = os.getenv("WEBAPP_SECRET_KEY", "kronos-dev-secret-change-me")
+_PRODUCTION = os.getenv("WEBAPP_DEBUG", "true").lower() not in ("1", "true", "yes")
+if _PRODUCTION and app.secret_key == "kronos-dev-secret-change-me":
+    # The default key is public in the repo; with it anyone could forge another visitor's session.
+    raise RuntimeError("Set WEBAPP_SECRET_KEY to a long random value before running in production.")
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=_PRODUCTION,  # HTTPS-only cookie when deployed
+)
 
 # Without this, Flask's session cookie has no expiry and the browser
 # drops it as soon as it's closed -- so _user_id() (below) would hand out
@@ -411,7 +420,14 @@ def inject_integration_status():
             "news_extra_configured": bool(assistant_config.FINNHUB_API_KEY or assistant_config.NEWSAPI_API_KEY),
             "news_source_label": news_mod.active_source(),
             "ai_wording_enabled": llm_mod.is_available(),
-        }
+        },
+        "operator": {
+            "name": assistant_config.OPERATOR_NAME,
+            "email": assistant_config.OPERATOR_EMAIL,
+            "address": assistant_config.OPERATOR_ADDRESS,
+            "country": assistant_config.OPERATOR_COUNTRY,
+        },
+        "gemini_enabled": bool(assistant_config.GEMINI_API_KEY),
     }
 
 # Charts/backtest images already save under assistant_data/{charts,backtests};
@@ -447,6 +463,46 @@ def media(root, filename):
     if base is None:
         abort(404)
     return send_from_directory(base, filename)
+
+
+# ---------------------------------------------------------------------------
+# Legal pages + "delete my data"
+# ---------------------------------------------------------------------------
+LEGAL_UPDATED = "12 December 2026"
+
+
+@app.route("/privacy")
+def privacy_page():
+    return render_template("legal/privacy.html", active="legal", updated=LEGAL_UPDATED)
+
+
+@app.route("/terms")
+def terms_page():
+    return render_template("legal/terms.html", active="legal", updated=LEGAL_UPDATED)
+
+
+@app.route("/cookies")
+def cookies_page():
+    return render_template("legal/cookies.html", active="legal", updated=LEGAL_UPDATED)
+
+
+@app.route("/refunds")
+def refunds_page():
+    return render_template("legal/refunds.html", active="legal", updated=LEGAL_UPDATED)
+
+
+@app.route("/privacy/delete", methods=["POST"])
+def privacy_delete():
+    if request.form.get("confirm") != "yes":
+        flash("Tick the confirmation box to delete your data.", "error")
+        return redirect(url_for("privacy_page") + "#delete")
+    from assistant.user_data import delete_user_data
+    uid = session.get("user_id")
+    if uid:
+        delete_user_data(uid)
+    session.clear()
+    flash("Your saved data has been deleted and your browser session reset.", "ok")
+    return redirect(url_for("privacy_page"))
 
 
 # ---------------------------------------------------------------------------
@@ -1362,13 +1418,22 @@ def simulation_reset():
 def watchlist():
     return render_template("watchlist.html", active="watchlist",
                             watchlist=watchlist_store.get(_user_id()),
-                            auto_backups=storage_mod.list_backups(assistant_config.WATCHLIST_PATH))
+                            admin_tools=_admin_tools(),
+                            auto_backups=storage_mod.list_backups(assistant_config.WATCHLIST_PATH) if _admin_tools() else [])
+
+
+def _admin_tools():
+    """Server-wide backup/restore touches every visitor's data, so it is only
+    offered in debug (local) runs unless KRONOS_ADMIN_TOOLS=true."""
+    return app.debug or os.getenv("KRONOS_ADMIN_TOOLS", "").lower() in ("1", "true", "yes")
 
 
 @app.route("/watchlist/backup/now", methods=["POST"])
 def watchlist_backup_now():
     """Manual, on-demand snapshot on top of the automatic ones taken on
     every edit and on server shutdown -- see assistant/storage.py."""
+    if not _admin_tools():
+        abort(403)
     storage_mod.snapshot_all(tag="manual")
     flash("Backup snapshot saved.", "ok")
     return redirect(url_for("watchlist"))
@@ -1378,6 +1443,8 @@ def watchlist_backup_now():
 def watchlist_backup_restore():
     """Restore watchlists.json from one of its own rotating backups.
     Notes/entry zones are untouched -- only the ticker list itself."""
+    if not _admin_tools():
+        abort(403)
     backup_file = request.form.get("backup_file") or ""
     try:
         storage_mod.restore_backup(assistant_config.WATCHLIST_PATH, backup_file)
@@ -1403,7 +1470,8 @@ def watchlist_correlation():
     image_path = portfolio_analysis.build_correlation_heatmap(corr_df)
     return render_template("watchlist.html", active="watchlist", watchlist=wl,
                             corr_text=text, corr_image_url=_to_url(image_path),
-                            auto_backups=storage_mod.list_backups(assistant_config.WATCHLIST_PATH))
+                            admin_tools=_admin_tools(),
+                            auto_backups=storage_mod.list_backups(assistant_config.WATCHLIST_PATH) if _admin_tools() else [])
 
 
 @app.route("/watchlist/export")

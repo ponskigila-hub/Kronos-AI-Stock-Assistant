@@ -1,0 +1,12 @@
+{# Who runs this site. Values come from OPERATOR_* settings in .env. #}
+{% if operator.name or operator.email %}
+<ul class="legal-contact">
+  {% if operator.name %}<li><strong>Operator:</strong> {{ operator.name }}</li>{% endif %}
+  {% if operator.address %}<li><strong>Address:</strong> {{ operator.address }}</li>{% endif %}
+  {% if operator.country %}<li><strong>Country:</strong> {{ operator.country }}</li>{% endif %}
+  {% if operator.email %}<li><strong>Contact:</strong> <a href="mailto:{{ operator.email }}">{{ operator.email }}</a></li>{% endif %}
+</ul>
+{% else %}
+<p class="legal-missing" role="note">Operator name and contact email have not been configured yet
+  (set <code>OPERATOR_NAME</code> and <code>OPERATOR_EMAIL</code> in <code>.env</code>). They are required before this site is made public.</p>
+{% endif %}

@@ -35,16 +35,18 @@
 <details class="backup-details">
   <summary>Backup &amp; restore</summary>
   <div class="card" style="margin-top:12px;">
-    <p class="page-desc" style="margin:0 0 14px;">Your watchlist, <strong>notes</strong>, and <strong>entry zones</strong> are stored in <strong>SQLite</strong> (<code>assistant_data/kronos.db</code>) with a JSON file mirror under <code>assistant_data/</code>. Changes are atomic and auto-snapshotted (including on server shutdown) so restore points stay available below.</p>
+    <p class="page-desc" style="margin:0 0 14px;">Download a copy of your watchlist, <strong>notes</strong> and <strong>entry zones</strong>, or import one you saved earlier.</p>
     <div style="display:flex; gap:24px; flex-wrap:wrap; margin-bottom: {{ '20px' if auto_backups else '0' }};">
       <a class="btn btn-ghost" href="{{ url_for('watchlist_export') }}">Download backup (.json)</a>
       <form method="post" action="{{ url_for('watchlist_import') }}" enctype="multipart/form-data" data-loading-message="Importing backup…" style="display:flex; gap:10px; align-items:center;">
-        <input type="file" name="file" accept=".json" required>
+        <input type="file" name="file" accept=".json" required aria-label="Watchlist backup file (.json)">
         <button class="btn btn-ghost" type="submit">Import backup</button>
       </form>
+      {% if admin_tools %}
       <form method="post" action="{{ url_for('watchlist_backup_now') }}" style="margin:0;">
-        <button class="btn btn-ghost" type="submit">Back up now</button>
+        <button class="btn btn-ghost" type="submit">Back up now (server)</button>
       </form>
+      {% endif %}
     </div>
     {% if auto_backups %}
     <div class="page-desc" style="margin:0 0 8px; font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em;">Automatic restore points (newest first)</div>
@@ -100,11 +102,11 @@
       <span class="wl-zone-badge" style="display:none;"></span>
     </div>
     <form class="wl-zone-form">
-      <input type="number" step="0.01" class="wl-zone-low" placeholder="Low">
+      <input type="number" step="0.01" class="wl-zone-low" placeholder="Low" aria-label="Entry zone low price">
       <span class="wl-zone-sep">–</span>
-      <input type="number" step="0.01" class="wl-zone-high" placeholder="High">
+      <input type="number" step="0.01" class="wl-zone-high" placeholder="High" aria-label="Entry zone high price">
       <button type="submit" class="btn btn-ghost wl-zone-save">Save</button>
-      <button type="button" class="wl-zone-clear" title="Clear entry zone">✕</button>
+      <button type="button" class="wl-zone-clear" title="Clear entry zone" aria-label="Clear entry zone">✕</button>
     </form>
     <div class="wl-notes-wrap">
       <span class="wl-label">Thesis / notes</span>

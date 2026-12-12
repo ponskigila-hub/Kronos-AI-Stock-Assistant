@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Kronos — Terms of service{% endblock %}
+{% block content %}
+<article class="legal">
+  <p class="eyebrow">Legal</p>
+  <h1 class="page-title">Terms of service</h1>
+  <p class="legal-updated">Last updated {{ updated }}</p>
+
+  <p>By using Kronos you agree to these terms. If you do not agree, please do not use the service.</p>
+
+  <h2>Who provides the service</h2>
+  {% include "legal/_operator.html" %}
+
+  <h2>What Kronos is — and is not</h2>
+  <ul>
+    <li>Kronos is an <strong>educational and research tool</strong>. It shows market data, statistical model forecasts, news and calculations.</li>
+    <li>It is <strong>not financial, investment, tax or legal advice</strong>, and not a recommendation to buy, sell or hold any security.
+      Nothing on the site takes your personal circumstances into account, even where a calculator uses numbers you enter.</li>
+    <li>We are <strong>not a licensed investment adviser, broker or dealer</strong>. Kronos does not place orders or hold money.
+      The demo portfolio uses virtual money only.</li>
+    <li>Forecasts come from a statistical model trained on past prices. They are often wrong, can change between runs, and do not account for
+      news, earnings or other events. Past performance and backtests do not predict future results.</li>
+    <li>Market data, news and analyst figures come from third parties, may be delayed, incomplete or wrong, and are provided “as is”.</li>
+  </ul>
+  <p><strong>Investing involves risk, including the loss of all money invested. Day trading carries especially high risk.</strong>
+    Make your own decisions and consider talking to a licensed financial adviser before investing.</p>
+
+  <h2>Who can use it</h2>
+  <p>You must be at least 18 years old (or the age of legal majority where you live, if higher) to use Kronos.</p>
+
+  <h2>Acceptable use</h2>
+  <p>Do not misuse the service: no attempts to break, overload or gain unauthorized access to it; no automated scraping;
+    no illegal content in notes or chats; and no resale or redistribution of the data shown.</p>
+
+  <h2>Your content</h2>
+  <p>Notes, theses and chats you write stay yours. You give us permission to store and process them only to provide the service to you.
+    You can delete them at any time — see the <a href="{{ url_for('privacy_page') }}#delete">Privacy policy</a>.</p>
+
+  <h2>Price</h2>
+  <p>Kronos is currently free. There are no subscriptions, purchases or hidden fees. See the <a href="{{ url_for('refunds_page') }}">Refund policy</a>.</p>
+
+  <h2>Third-party services and licenses</h2>
+  <p>Forecasts use the open-source Kronos model (MIT License). Data and services from Yahoo Finance, Google and other providers are subject to their own terms.
+    Company names and tickers are shown for identification only and do not imply any affiliation or endorsement.</p>
+
+  <h2>No warranty and limitation of liability</h2>
+  <p>The service is provided “as is” and “as available”, without warranties of any kind, including accuracy, availability or fitness for a particular purpose.
+    To the maximum extent permitted by law, we are not liable for any loss or damage — including trading or investment losses — arising from your use of,
+    or reliance on, the service. Nothing in these terms limits liability that cannot be limited by law.</p>
+
+  <h2>Changes and ending use</h2>
+  <p>We may change or stop the service, or update these terms, at any time. The current version is always posted here.
+    You can stop using Kronos at any time and delete your data.</p>
+
+  <h2>Governing law</h2>
+  <p>These terms are governed by the laws of {{ operator.country or "the operator's country of residence" }}, without affecting any mandatory
+    consumer-protection rights you have where you live.</p>
+
+  <p class="legal-links">See also: <a href="{{ url_for('privacy_page') }}">Privacy policy</a> ·
+    <a href="{{ url_for('cookies_page') }}">Cookie policy</a> · <a href="{{ url_for('refunds_page') }}">Refund policy</a></p>
+</article>
+{% endblock %}
