@@ -1,0 +1,59 @@
+# Kronos features — what each one does
+
+Every feature below was exercised end to end against the running app on 12 December 2026
+(real Yahoo Finance data, Kronos-base model on CPU). "Tested" shows the result.
+
+**New here? Use three things:** type a ticker on the home page → read the **Stock** page →
+press **Forecast**. Everything else is optional.
+
+## Start here (top menu)
+
+| Feature | Where | What it does | Tested |
+|---|---|---|---|
+| **Ticker lookup** | Home page box | Type any ticker (AAPL, NVDA, BBCA.JK, BTC-USD) and jump to its Stock page. | ✅ |
+| **Stock** | `/stock/<TICKER>` | Price, chart (1D–5Y), returns for 1W–5Y, key stats (market cap, P/E, EPS, beta, dividend yield, 52-week range), analyst consensus, and a technical read (trend, RSI, VWAP, support/resistance). A **Next steps** bar links to every other tool for that ticker. | ✅ |
+| **Forecast** | `/forecast` | Runs the Kronos model on the last ~400 days of prices and draws a price path for 1 week to 2 months ahead, with a high / centre / low range. Adds news tone, earnings-date warnings and the analyst target as context. Optional multi-path mode samples 8 futures (slower). CSV upload forecasts a list of tickers. | ✅ standard (≈5–7 min on a busy CPU) · ⚠️ detailed 8-path mode is slow on CPU |
+| **Watchlist** | `/watchlist` | Save tickers with a note and a buy zone (low–high); a strip under the menu shows today's % moves. Also a correlation matrix and heatmap, and JSON export/import. | ✅ |
+| **Chat** | `/chat` | Ask in plain language: "forecast NVDA", "compare AAPL and MSFT", "why", "risks", "news", "fundamentals". Understood intents run the same tools as the pages; other questions go to Google Gemini when a key is set. Chats are saved as sessions you can reopen or delete. | ✅ |
+
+## Research deeper (More menu)
+
+| Feature | Where | What it does | Tested |
+|---|---|---|---|
+| **Screener** | `/screener` | Filters the S&P 500, NASDAQ-100, Dow 30 or your own list by trend, momentum, liquidity and risk, then scores and ranks a short list. Presets: momentum, breakout, trend-following, pullback, conservative, Kronos candidates. Can re-rank the finalists with Kronos forecasts. | ✅ |
+| **Valuation** | `/valuation` | Compares a company with 3–5 competitors you choose on growth, margins, profitability and multiples (P/E, EV/EBITDA…), and spells out where it leads or lags. | ✅ |
+| **Fundamentals** | `/insights` | Earnings cues, multi-period income/balance/cash-flow statements, relative multiples, a simple DCF value range and headline sentiment; optional macro panel. | ✅ |
+| **News** | `/news` | Latest headlines for a ticker (Yahoo, plus Finnhub/NewsAPI if configured), each scored positive / negative / neutral. | ✅ |
+| **Research desk** | `/research` | Side-by-side comparison table, 9 prompt templates (financials, Wall Street breakdown, overview, forecast, compare, long-term, news, risk, pre-earnings), saved thesis notes per ticker, and options positioning (put/call tilt) where options are listed. | ✅ |
+
+## Plan & practice (More menu)
+
+| Feature | Where | What it does | Tested |
+|---|---|---|---|
+| **Invest plan** | `/invest` | For a multi-week hold: a buy zone, protective stop and staged sell targets (T1–T3) from price structure, the forecast and analyst targets, plus a position size from your account size and risk %. A fundamentals checklist is included. Inputs are not stored. | ✅ |
+| **Demo trade** | `/simulation` | Paper portfolio with virtual money and live prices. Preview a ticker, buy or sell, and see P&L. Each buy records the forecast so it can be graded later (direction right? how far off?). | ✅ |
+| **Backtest** | `/backtest` | Replays history: at each past date Kronos sees only earlier prices, forecasts, and is scored against what happened and against simple baselines (naive, drift, moving average). Shows error and direction accuracy. | ✅ |
+| **Day trade** (advanced) | `/daytrade` | Intraday tools: a trade ticket (opening-range breakout check, stop, size), a gappers scanner, an entry timer for a setup, and an exit planner. Pure calculations — no broker. | ✅ |
+
+## Everywhere
+
+| Feature | What it does |
+|---|---|
+| **Tool search** (Ctrl+K) | Jump to any page by name. |
+| **Light / dark theme** | Toggle in the top-right corner; remembered in your browser. |
+| **Market clocks** | US and IDX (Indonesia) session status in the header. |
+| **Legal & privacy** | Footer links to Privacy, Terms, Cookies, Refunds and **Delete my data**. See `COMPLIANCE.md`. |
+
+## Command line and bots
+
+| Tool | What it does |
+|---|---|
+| `python chat_cli.py` | The chat assistant in a terminal. |
+| `python run_backtest.py --tickers AAPL MSFT` | The full walk-forward backtesting framework with benchmarks and charts (see `BACKTEST_README.md`). |
+| `integrations/discord_bot.py`, `integrations/whatsapp_bot.py` | Optional bots that share the same assistant (need their own tokens). |
+
+## Things to know
+
+- Forecasts on CPU take minutes, not seconds. A GPU makes them much faster.
+- Data comes from Yahoo Finance and may be delayed or occasionally wrong.
+- Nothing here places orders. Forecasts are scenarios, not advice.
