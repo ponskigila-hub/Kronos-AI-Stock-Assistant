@@ -10,7 +10,7 @@ tqdm==4.67.1
 safetensors==0.6.2
 
 # --- Added for the AI Stock Assistant (assistant/ + integrations/) ---
-yfinance>=0.2.40          # automatic market data (item #1)
+yfinance>=0.2.54          # automatic market data; >=0.2.54 reports dividendYield in percent (see fundamentals.py)
 plotly>=5.20.0             # interactive charts (item #6)
 requests>=2.31.0           # Finnhub/NewsAPI news sources (item #3, optional); also used by
                             # assistant/providers/twelvedata_provider.py (optional 2nd data provider)

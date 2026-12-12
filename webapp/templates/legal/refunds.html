@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Kronos — Refund policy{% endblock %}
+{% block content %}
+<article class="legal">
+  <p class="eyebrow">Legal</p>
+  <h1 class="page-title">Refund policy</h1>
+  <p class="legal-updated">Last updated {{ updated }}</p>
+
+  <p><strong>Kronos is free to use.</strong> We do not sell subscriptions, credits or any other product, and we never ask for payment details,
+    so there is nothing to refund.</p>
+  <p>The demo portfolio uses virtual money only. Its balance has no cash value and cannot be bought, sold, withdrawn or refunded.</p>
+  <p>If anyone asks you to pay for Kronos or claims to sell access to it on our behalf, it is not us — please contact us.</p>
+  <p>If paid features are ever introduced, this page will be updated with the full refund terms before any payment is taken.</p>
+
+  <h2>Contact</h2>
+  {% include "legal/_operator.html" %}
+
+  <p class="legal-links">See also: <a href="{{ url_for('terms_page') }}">Terms of service</a> · <a href="{{ url_for('privacy_page') }}">Privacy policy</a></p>
+</article>
+{% endblock %}

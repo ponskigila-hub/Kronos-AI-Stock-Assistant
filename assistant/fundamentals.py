@@ -71,7 +71,8 @@ def get_fundamentals(ticker):
         "debt_to_equity": info.get("debtToEquity"),
         "current_ratio": info.get("currentRatio"),
         "free_cashflow": info.get("freeCashflow"),
-        "dividend_yield": info.get("dividendYield"),
+        # yfinance >= 0.2.54 reports dividendYield in percent (0.32 = 0.32%); the app uses fractions.
+        "dividend_yield": info["dividendYield"] / 100 if info.get("dividendYield") is not None else None,
         "beta": info.get("beta"),
         "fifty_two_week_low": info.get("fiftyTwoWeekLow"),
         "fifty_two_week_high": info.get("fiftyTwoWeekHigh"),

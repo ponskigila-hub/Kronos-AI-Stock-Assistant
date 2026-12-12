@@ -122,6 +122,23 @@
     {% block content %}{% endblock %}
   </main>
 
+  {% block footer %}
+  <footer class="site-footer">
+    <p class="site-footer-risk">Kronos is a research and education tool, not financial advice. Forecasts can be wrong; investing can lose money.</p>
+    <nav class="site-footer-links" aria-label="Legal">
+      <a href="{{ url_for('privacy_page') }}">Privacy</a>
+      <a href="{{ url_for('terms_page') }}">Terms</a>
+      <a href="{{ url_for('cookies_page') }}">Cookies</a>
+      <a href="{{ url_for('refunds_page') }}">Refunds</a>
+      <a href="{{ url_for('privacy_page') }}#delete">Delete my data</a>
+    </nav>
+    <p class="site-footer-op">
+      {% if operator.name %}© {{ operator.name }}{% if operator.country %} · {{ operator.country }}{% endif %}{% if operator.email %} · <a href="mailto:{{ operator.email }}">{{ operator.email }}</a>{% endif %}{% endif %}
+      · Data: Yahoo Finance and others, may be delayed · Model: Kronos (MIT License)
+    </p>
+  </footer>
+  {% endblock %}
+
   <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
   <script src="{{ url_for('static', filename='js/loading.js') }}"></script>
   <script src="{{ url_for('static', filename='js/nav.js') }}"></script>

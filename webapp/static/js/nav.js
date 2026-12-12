@@ -66,7 +66,7 @@
   if (!input || !results) return;
 
   var TOOLS = [
-    { title: "Stock", desc: "Price chart & performance", href: "/stock", keywords: "pluang performance price chart stats" },
+    { title: "Stock", desc: "Price chart & performance", href: "/stock", keywords: "performance price chart stats" },
     { title: "Forecast", desc: "Kronos path + range outlook", href: "/forecast", keywords: "predict price kronos outlook cone" },
     { title: "Screener", desc: "Find candidates by rules", href: "/screener", keywords: "filter universe score" },
     { title: "Valuation", desc: "Competitors · growth · margins", href: "/valuation", keywords: "pe ps peers fair value" },
