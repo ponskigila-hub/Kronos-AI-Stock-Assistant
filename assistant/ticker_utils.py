@@ -100,7 +100,9 @@ def extract_tickers(text, max_tickers=5):
     # long word like "COMPARE" or "WATCHLIST" gets sliced into bogus
     # fragments ("COMPAR"+"E", "WATCHL"+"IST") that then get validated
     # against Yahoo Finance for nothing.
-    tokens = re.findall(r"\b[A-Za-z]{1,6}(?:[\.\-][A-Za-z]{1,4})?\b", text)
+    # Slash terms like P/E, P/B, EV/EBITDA are ratios, never tickers ("P" alone is a real one).
+    scan = re.sub(r"\b[A-Za-z]{1,8}/[A-Za-z]{1,8}\b", " ", text)
+    tokens = re.findall(r"\b[A-Za-z]{1,6}(?:[\.\-][A-Za-z]{1,4})?\b", scan)
     stopwords = {
         "a", "an", "the", "is", "are", "for", "and", "vs", "compare",
         "forecast", "predict", "show", "me", "why", "what", "risks",

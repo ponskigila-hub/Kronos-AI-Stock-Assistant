@@ -71,14 +71,13 @@ def build_forecast_png(ticker, hist_df, forecast_result, save_path=None, display
     pred_df = forecast_result["pred_df"]
     low_df = forecast_result.get("low_df")
     high_df = forecast_result.get("high_df")
-    mean_df = forecast_result.get("mean_df")
     n_runs = forecast_result.get("n_runs", 1)
 
     display_hist = hist_df.tail(display_days)
     forecast_start = forecast_result.get("forecast_start", display_hist["timestamps"].iloc[-1])
 
     # Prefer mean path when multi-sample available
-    centre_df = mean_df if mean_df is not None else pred_df
+    centre_df = pred_df  # same path as the reported centre (includes the analyst nudge; mean_df does not)
 
     fig, ax = plt.subplots(figsize=(14.5, 7.2), facecolor="#0d1117")
     ax.set_facecolor("#0d1117")
@@ -100,7 +99,7 @@ def build_forecast_png(ticker, hist_df, forecast_result, save_path=None, display
 
     # Centre / mean path
     ax.plot(centre_df["timestamps"], centre_df["close"],
-            color="#58a6ff", linewidth=2.6, label="Centre (mean path)", zorder=4)
+            color="#58a6ff", linewidth=2.6, label="Centre", zorder=4)
 
     # Analyst target (horizontal if provided)
     if analyst_target is not None and analyst_target > 0:
@@ -167,12 +166,11 @@ def build_detailed_forecast_png(ticker, hist_df, forecast_result, save_path=None
     all_runs = forecast_result.get("all_runs") or [pred_df]
     low_df = forecast_result.get("low_df")
     high_df = forecast_result.get("high_df")
-    mean_df = forecast_result.get("mean_df")
     n_runs = forecast_result.get("n_runs", len(all_runs))
     forecast_start = forecast_result.get("forecast_start", hist_df["timestamps"].iloc[-1])
 
     display_hist = hist_df.tail(display_days)
-    centre_df = mean_df if mean_df is not None else pred_df
+    centre_df = pred_df  # same path as the reported centre (includes the analyst nudge; mean_df does not)
 
     fig, ax = plt.subplots(figsize=(14.5, 7.2), facecolor="#0d1117")
     ax.set_facecolor("#0d1117")
@@ -195,7 +193,7 @@ def build_detailed_forecast_png(ticker, hist_df, forecast_result, save_path=None
                 color="#f85149", linewidth=1.5, linestyle="--", alpha=0.85, label="Range low", zorder=2)
 
     ax.plot(centre_df["timestamps"], centre_df["close"],
-            color="#58a6ff", linewidth=2.8, label="Centre (mean)", zorder=4)
+            color="#58a6ff", linewidth=2.8, label="Centre", zorder=4)
 
     if analyst_target is not None and analyst_target > 0:
         ax.axhline(analyst_target, color="#bc8cff", linewidth=1.5, linestyle=":",

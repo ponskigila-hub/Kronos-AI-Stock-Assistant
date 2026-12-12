@@ -2978,6 +2978,10 @@ textarea:focus { border-color: var(--gold-dim); }
 
 :root[data-theme="dark"] .page-home .home-section { background: #07060a; }
 :root[data-theme="dark"] .page-home .home-section-head h2 { color: #f3efe4; }
+:root[data-theme="dark"] .page-home .home-section-head p,
+:root[data-theme="dark"] .page-home .home-disclaimer p,
+:root[data-theme="dark"] .page-home .home-disclaimer strong { color: #a39a88; } /* 7.2:1 on #07060a; light-theme #6b6354 was 3.4:1 */
+:root[data-theme="dark"] .page-home .home-disclaimer p { background: rgba(255, 255, 255, 0.03); border-left-color: rgba(255, 255, 255, 0.12); }
 :root[data-theme="dark"] .page-home .workflow-card,
 :root[data-theme="dark"] .page-home .toolkit-card {
   background: #12101a;

@@ -13,6 +13,11 @@ The core forecasting engine is the open-source Kronos model. This project wraps 
 
 > **Disclaimer**: This is a research / educational tool. Forecasts are not financial advice. Past performance and model predictions do not guarantee future results.
 
+> **Measured accuracy (December 2026):** in a walk-forward test on AAPL, MSFT, NVDA, SPY, JPM and XOM
+> (72 forecasts, 14 trading days ahead), Kronos as used here averaged **9.1% error** versus **5.9%** for
+> simply assuming the price stays where it is, and called the direction right about **50%** of the time.
+> Treat forecasts as one scenario among many, not a prediction. Run **Backtest** on any ticker to check it yourself.
+
 ---
 
 ## Features

@@ -453,7 +453,9 @@ def _to_url(path):
         path_abs = os.path.abspath(path)
         if path_abs.startswith(root_abs):
             rel = os.path.relpath(path_abs, root_abs)
-            return url_for("media", root=key, filename=rel.replace(os.sep, "/"))
+            # Background jobs (e.g. backtest) have no request context, so url_for() would raise.
+            with app.test_request_context():
+                return url_for("media", root=key, filename=rel.replace(os.sep, "/"))
     return None
 
 

@@ -120,7 +120,6 @@ def plan_exit(
     target_param: float = 2.0,
     or_high: Optional[float] = None,
     or_low: Optional[float] = None,
-    shares: Optional[float] = None,
 ) -> dict:
     """
     Compute stop / target from entry and rules (OR low, ATR, %, fixed price, R-multiple).
@@ -135,7 +134,7 @@ def plan_exit(
         raise DayTradeError("Entry price must be positive.")
 
     # If OR levels missing, try to infer from today's chart
-    if (or_high is None or or_low is None) and stop_rule in ("or_low", "or_high"):
+    if (or_high is None or or_low is None) and stop_rule in ("or_low", "or_mid"):
         try:
             chart = entry_mod.get_chart(ticker, "5m")
             now = entry_mod.utc_now()
@@ -147,15 +146,16 @@ def plan_exit(
             pass
 
     try:
+        # exit_plan does exact cent math in Decimal; str() avoids float artifacts.
+        dec = lambda v: None if v is None else exit_mod.D(str(v))
         plan = exit_mod.compute(
             entry_price,
             stop_rule,
-            stop_param,
+            dec(stop_param),
             target_rule,
-            target_param,
+            dec(target_param),
             or_high=or_high,
             or_low=or_low,
-            shares=shares,
         )
     except Exception as e:
         # exit_plan may raise various errors
