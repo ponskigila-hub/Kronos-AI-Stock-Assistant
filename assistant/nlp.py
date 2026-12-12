@@ -119,6 +119,10 @@ def parse_intent(text, context=None):
     SHORT_COMMAND_WORD_LIMIT = 6
     if intent in AMBIGUOUS_WHEN_LONG and not tickers and len(text.split()) > SHORT_COMMAND_WORD_LIMIT:
         intent = "unknown"
+    # "what is a P/E ratio?" asks for a definition, not a company's numbers.
+    if intent in AMBIGUOUS_WHEN_LONG and not tickers and re.match(
+            r"\s*(what('?s| is| are| does)|explain|define|meaning of)\b", text, re.I):
+        intent = "unknown"
 
     # Follow-up resolution: only reuse last ticker for explicit follow-up intents
     # (e.g. "why is it moving?", "compare with Microsoft"). Plain conversational

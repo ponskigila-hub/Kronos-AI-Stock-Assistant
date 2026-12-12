@@ -8,6 +8,8 @@ Wraps KronosPredictor.predict() with:
   - optional multi-run sampling to build a confidence band (independent
     predict() calls, percentile-banded across runs)
 """
+import threading
+
 import numpy as np
 import pandas as pd
 
@@ -21,6 +23,10 @@ from .config import (
     FORECAST_VOL_DAMPING,
 )
 from . import forecast_cache
+
+# The model keeps a shared rotary-embedding cache, so concurrent predict() calls corrupt
+# each other ("size of tensor a must match b"). Serialize inference; on CPU it gains nothing anyway.
+_inference_lock = threading.Lock()
 
 FEATURE_COLS = ["open", "high", "low", "close", "volume", "amount"]
 OHLC_COLS = ["open", "high", "low", "close"]
@@ -218,16 +224,17 @@ def run_forecast(hist_df, pred_len=None, n_runs=None, lookback=None, T=None, top
 
     runs = []
     for i in range(max(1, n_runs)):
-        pred_df = predictor.predict(
-            df=x_df,
-            x_timestamp=x_timestamp,
-            y_timestamp=y_timestamp,
-            pred_len=pred_len,
-            T=T,
-            top_p=top_p,
-            sample_count=sample_count,
-            verbose=False,
-        )
+        with _inference_lock:
+            pred_df = predictor.predict(
+                df=x_df,
+                x_timestamp=x_timestamp,
+                y_timestamp=y_timestamp,
+                pred_len=pred_len,
+                T=T,
+                top_p=top_p,
+                sample_count=sample_count,
+                verbose=False,
+            )
         pred_df = pred_df.iloc[:pred_len].copy()
         pred_df["timestamps"] = future_dates[: len(pred_df)]
         if anchor_to_last_close:
@@ -247,6 +254,12 @@ def run_forecast(hist_df, pred_len=None, n_runs=None, lookback=None, T=None, top
         mean_close = np.mean(stacked_close, axis=0)
         low_close = np.percentile(stacked_close, 10, axis=0)
         high_close = np.percentile(stacked_close, 90, axis=0)
+        # Each run is already an average of sample_count paths, so the spread between runs
+        # is the noise of a mean, not the price distribution (it gave ~0.6% 14-day ranges).
+        # Never show a range narrower than the historical-volatility P10/P90.
+        half = last_close * 1.28 * _daily_return_sigma(hist_closes) * np.sqrt(np.arange(1, len(median_close) + 1))
+        low_close = np.minimum(low_close, median_close - half)
+        high_close = np.maximum(high_close, median_close + half)
 
         main_pred = main_pred.copy()
         main_pred["close"] = median_close
