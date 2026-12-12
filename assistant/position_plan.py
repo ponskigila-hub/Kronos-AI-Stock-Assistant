@@ -394,6 +394,16 @@ def build_position_plan(
         "pct_from_ideal": _round_px((t3 - ideal) / ideal * 100) if ideal else None,
     })
 
+    # ========== TIME MACHINE: odds from the stock's own past daily moves ==========
+    from . import timemachine
+    odds = []
+    for t in targets:
+        try:
+            o = timemachine.odds(hist, ideal, stop, t["price"], pred_len)
+            odds.append({"id": t["id"], "target": t["price"], **o})
+        except ValueError as e:  # e.g. stop above entry, or too little history
+            odds.append({"id": t["id"], "target": t["price"], "error": str(e)})
+
     # ========== REGIME / STANCE ==========
     above_50 = sma50 is not None and close >= sma50
     above_200 = sma200 is not None and close >= sma200
@@ -498,6 +508,7 @@ def build_position_plan(
             "basis": "Under entry zone and 20-day swing low, buffered by ATR",
         },
         "targets": targets,
+        "odds": odds,
         "kronos": {
             "horizon_close": _round_px(pred_close),
             "pct": round(kronos_pct, 2),
