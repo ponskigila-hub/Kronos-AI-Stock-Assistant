@@ -58,4 +58,6 @@ press **Forecast**. Everything else is optional.
 - Forecasts on CPU take minutes, not seconds. A GPU makes them much faster.
 - Data comes from Yahoo Finance and may be delayed or occasionally wrong.
 - Nothing here places orders. Forecasts are scenarios, not advice.
-- **Measured accuracy:** over 72 historical 14-day forecasts on six large US stocks, Kronos averaged 9.1% error vs 5.9% for "price stays the same", and got the direction right ~50% of the time. Use the range, not the centre line.
+- **Measured accuracy:** over 64 historical 14-day forecasts (6 US + 2 IDX stocks), the old settings averaged 11.6% error and predicted a fall two times out of three. The current settings (128-day context, 20% of the move) average 5.8%, the same as "price stays the same", with no bias and ~80% of real prices inside the range. Use the range, not the centre line.
+- **Invest plan → Odds check (Time Machine):** how often this stock's own past daily moves reached each target before the stop. No model, so no up/down lean.
+- **Fundamentals → Graham value:** Graham's formula value, Graham Number and a 2/3 "buy below" price; not shown for loss-making companies.

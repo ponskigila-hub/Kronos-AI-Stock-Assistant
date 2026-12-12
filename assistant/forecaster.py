@@ -21,6 +21,8 @@ from .config import (
     DEFAULT_KRONOS_T,
     FORECAST_DRIFT_BLEND,
     FORECAST_VOL_DAMPING,
+    FORECAST_SHRINK,
+    KRONOS_CONTEXT_DAYS,
 )
 from . import forecast_cache
 
@@ -122,6 +124,19 @@ def confidence_scale_from_uncertainty(uncertainty_pct):
     return 1.0
 
 
+def _shrink_toward_last(pred_df, last_close, keep):
+    """Keep `keep` of the predicted move away from the last close (OHLC shift together)."""
+    if keep >= 1:
+        return pred_df
+    close = pred_df["close"].values.astype(float)
+    delta = (last_close + keep * (close - last_close)) - close
+    out = pred_df.copy()
+    for col in ("open", "high", "low", "close"):
+        if col in out.columns:
+            out[col] = out[col].values.astype(float) + delta
+    return out
+
+
 def _blend_with_drift(pred_df, last_close, hist_closes, alpha):
     """
     Soft-blend Kronos close path with a local drift baseline.
@@ -201,13 +216,13 @@ def run_forecast(hist_df, pred_len=None, n_runs=None, lookback=None, T=None, top
     T = DEFAULT_KRONOS_T if T is None else T
     predictor = get_predictor()
 
-    lookback = lookback or min(predictor.max_context, len(hist_df))
+    lookback = lookback or min(KRONOS_CONTEXT_DAYS, predictor.max_context, len(hist_df))
     lookback = min(lookback, len(hist_df))
 
     x_df = hist_df.iloc[-lookback:][FEATURE_COLS].copy()
     x_timestamp = hist_df.iloc[-lookback:]["timestamps"].copy()
     last_close = float(x_df["close"].iloc[-1])
-    hist_closes = x_df["close"].values.astype(float)
+    hist_closes = hist_df["close"].values.astype(float)  # full fetch: steadier volatility than the model window
     last_date = hist_df["timestamps"].max()
     future_dates = _future_dates(last_date, pred_len)
     y_timestamp = pd.Series(future_dates)
@@ -216,7 +231,7 @@ def run_forecast(hist_df, pred_len=None, n_runs=None, lookback=None, T=None, top
     cache_key = forecast_cache.make_key(
         x_df, x_timestamp, pred_len, n_runs, lookback, T, top_p,
         sample_count, anchor_to_last_close, drift_blend=drift_blend,
-        vol_damping=FORECAST_VOL_DAMPING,
+        vol_damping=FORECAST_VOL_DAMPING, shrink=FORECAST_SHRINK,
     )
     cached = forecast_cache.get(cache_key)
     if cached is not None:
@@ -242,6 +257,7 @@ def run_forecast(hist_df, pred_len=None, n_runs=None, lookback=None, T=None, top
         # Light ensemble with local drift — applied per-run so the band
         # also reflects the blended distribution.
         pred_df = _blend_with_drift(pred_df, last_close, hist_closes, drift_blend)
+        pred_df = _shrink_toward_last(pred_df, last_close, FORECAST_SHRINK)
         runs.append(pred_df.reset_index(drop=True))
 
     main_pred = runs[0]

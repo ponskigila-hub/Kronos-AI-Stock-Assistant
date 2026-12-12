@@ -13,10 +13,18 @@ The core forecasting engine is the open-source Kronos model. This project wraps 
 
 > **Disclaimer**: This is a research / educational tool. Forecasts are not financial advice. Past performance and model predictions do not guarantee future results.
 
-> **Measured accuracy (December 2026):** in a walk-forward test on AAPL, MSFT, NVDA, SPY, JPM and XOM
-> (72 forecasts, 14 trading days ahead), Kronos as used here averaged **9.1% error** versus **5.9%** for
-> simply assuming the price stays where it is, and called the direction right about **50%** of the time.
-> Treat forecasts as one scenario among many, not a prediction. Run **Backtest** on any ticker to check it yourself.
+> **Measured accuracy (December 2026):** walk-forward test, 64 forecasts on AAPL, MSFT, NVDA, SPY, JPM, XOM,
+> BBCA.JK and TLKM.JK, 14 trading days ahead.
+>
+> | Setup | Avg. error | Avg. bias | Real price inside range |
+> |---|---|---|---|
+> | "Price stays the same" | 5.8% | — | 80% |
+> | Old settings (400-day context, full move) | 11.6% | predicted a fall 66% of the time | 41% |
+> | **Current** (128-day context, 20% of the move, tested on unseen tickers) | **5.8%** | −0.2% | ~80% |
+>
+> The old settings mostly pulled the price back toward its 400-day average. The current forecast is no
+> longer biased and its range is well calibrated, but it is **not more accurate than "no change"**: treat the
+> **range** as the useful output, not the centre line. Run **Backtest** on any ticker to check it yourself.
 
 ---
 
@@ -233,6 +241,8 @@ All settings are overridable via environment variables (see `.env.example`):
 | `KRONOS_DATABASE_PATH` | `assistant_data/kronos.db` | SQLite database path |
 | `FINNHUB_API_KEY` / `NEWSAPI_API_KEY` | — | Optional news fallbacks |
 | `TWELVEDATA_API_KEY` | — | Optional secondary market-data provider |
+| `KRONOS_CONTEXT_DAYS` | `128` | Days of history the model sees (longer windows caused a pull toward the long-run average) |
+| `FORECAST_SHRINK` | `0.2` | Share of Kronos's predicted move that is kept (0 = "no change", 1 = raw) |
 | `FORECAST_NEWS_NUDGE` | `0` | Max share news sentiment may shift the forecast centre (off: not validated) |
 | `FORECAST_ANALYST_NUDGE` | `0` | Pull of the centre toward the analyst target, at a 12-month pace (off: not validated) |
 | `GRAHAM_BOND_YIELD_US` / `GRAHAM_BOND_YIELD_ID` | `5.0` / `6.8` | AAA bond yield (%) used in the Graham formula for US / IDX tickers |
