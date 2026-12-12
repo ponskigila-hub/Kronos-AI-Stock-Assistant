@@ -176,6 +176,10 @@ def compute_all_metrics(df):
         "information_coefficient": information_coefficient(y_true, y_pred, y_prev),
         "return_mae": float(np.mean(np.abs(df["actual_return"] - df["predicted_return"])))
                       if {"actual_return", "predicted_return"}.issubset(df.columns) else np.nan,
+        # Share of outcomes inside the shown P10–P90 range: ~80% means the range is honest,
+        # much lower means it is too narrow (overconfident).
+        "band_coverage": float(np.mean((df["actual"] >= df["pred_low"]) & (df["actual"] <= df["pred_high"])))
+                         if {"pred_low", "pred_high"}.issubset(df.columns) else np.nan,
         "return_rmse": float(np.sqrt(np.mean((df["actual_return"] - df["predicted_return"]) ** 2)))
                        if {"actual_return", "predicted_return"}.issubset(df.columns) else np.nan,
         "return_bias": float(np.mean(df["predicted_return"] - df["actual_return"]))

@@ -53,6 +53,10 @@
         <div id="insDcf" class="ins-body"></div>
       </section>
       <section class="card ins-card">
+        <h3>Graham value</h3>
+        <div id="insGraham" class="ins-body"></div>
+      </section>
+      <section class="card ins-card">
         <h3>Relative multiples</h3>
         <div id="insRel" class="ins-body"></div>
       </section>
@@ -183,6 +187,26 @@
     }
     dh += notes(dc.notes);
     document.getElementById("insDcf").innerHTML = dh;
+
+    // Graham
+    var gr = d.graham || {};
+    var gh = "";
+    if (gr.available) {
+      gh += "<div class='ins-dcf-row'>" +
+        "<div><span>Formula value</span><strong>" + num(gr.formula_value) + "</strong></div>" +
+        "<div><span>Graham Number</span><strong>" + num(gr.graham_number) + "</strong></div>" +
+        "<div><span>Buy below (2/3)</span><strong>" + num(gr.margin_of_safety_price) + "</strong></div>" +
+        "</div>";
+      gh += "<div class='ins-kpi'><span>Formula vs price</span><strong class='" +
+        ((gr.vs_price_pct || 0) >= 0 ? "pos" : "neg") + "'>" + pct(gr.vs_price_pct) + "</strong></div>";
+      var ga = gr.assumptions || {};
+      gh += "<p class='ins-muted'>EPS " + num(ga.eps) + " · growth " + num(ga.growth_pct, 1) + "%" +
+        " · bond yield " + num(ga.bond_yield_pct, 1) + "% · V = EPS × (8.5 + 2g) × 4.4 / Y</p>";
+    } else {
+      gh = "<p class='ins-muted'>Graham value not applicable for this ticker.</p>";
+    }
+    gh += notes(gr.notes);
+    document.getElementById("insGraham").innerHTML = gh;
 
     // Relative
     var r = d.relative || {};

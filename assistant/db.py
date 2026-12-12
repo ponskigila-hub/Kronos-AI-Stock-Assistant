@@ -215,6 +215,39 @@ def kv_list_paths() -> list:
             conn.close()
 
 
+def record_news_sentiment(ticker: str, avg_score: float, headlines: list) -> None:
+    """Keep one row per ticker per UTC day (latest fetch wins): the daily score plus the
+    headlines, so sentiment can later be backtested or re-scored with a better model."""
+    ensure_db()
+    ticker = (ticker or "").strip().upper()
+    if not ticker:
+        return
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    with _lock:
+        conn = _connect()
+        try:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS news_sentiment (
+                    ticker      TEXT NOT NULL,
+                    day         TEXT NOT NULL,
+                    avg_score   REAL NOT NULL,
+                    n_items     INTEGER NOT NULL,
+                    headlines   TEXT NOT NULL,
+                    updated_at  REAL NOT NULL,
+                    PRIMARY KEY (ticker, day)
+                )
+                """
+            )
+            conn.execute(
+                "INSERT OR REPLACE INTO news_sentiment VALUES (?, ?, ?, ?, ?, ?)",
+                (ticker, day, float(avg_score), len(headlines), json.dumps(headlines), time.time()),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+
 def record_forecast_grade(ticker: str, direction_correct: bool, error_pct: float) -> None:
     """Update rolling forecast-performance stats for a ticker after grading."""
     ensure_db()

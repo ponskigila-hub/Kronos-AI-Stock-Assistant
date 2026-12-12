@@ -60,8 +60,16 @@ FORECAST_DRIFT_BLEND = float(os.getenv("FORECAST_DRIFT_BLEND", "0.18"))
 FORECAST_VOL_DAMPING = float(os.getenv("FORECAST_VOL_DAMPING", "0.25"))
 # Soft blend of Kronos path toward the linear path from last close to the
 # analyst mean target (spread over the forecast horizon). 0 = off.
-# Keep small (0.05–0.12) so consensus does not dominate the model.
-FORECAST_ANALYST_NUDGE = float(os.getenv("FORECAST_ANALYST_NUDGE", "0.08"))
+# Off by default: there are no historical analyst-target snapshots, so this shift
+# cannot be backtested. Re-enable (e.g. 0.08) only once a backtest supports it.
+FORECAST_ANALYST_NUDGE = float(os.getenv("FORECAST_ANALYST_NUDGE", "0"))
+# Max end-of-horizon shift of the centre path from the news/context score (0.03 = ±3%).
+# Off by default for the same reason; news still widens the band and shows as context.
+FORECAST_NEWS_NUDGE = float(os.getenv("FORECAST_NEWS_NUDGE", "0"))
+# "Y" in Graham's formula, in percent: the corporate AAA bond yield (US) and the
+# Indonesian 10-year government bond yield (.JK tickers). Update to today's yields.
+GRAHAM_BOND_YIELD_US = float(os.getenv("GRAHAM_BOND_YIELD_US", "5.0"))
+GRAHAM_BOND_YIELD_ID = float(os.getenv("GRAHAM_BOND_YIELD_ID", "6.8"))
 # When next earnings falls within this many calendar days of today
 # (or inside the forecast horizon), mark event_risk=high and surface a
 # strong pre-event warning in the UI.

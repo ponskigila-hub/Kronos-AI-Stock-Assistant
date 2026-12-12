@@ -192,6 +192,63 @@ def _relative_multiples(ticker: str, peer_tickers: Optional[list] = None) -> dic
 
 
 # ---------------------------------------------------------------------------
+# Benjamin Graham value checks (sanity range, not a buy signal)
+# ---------------------------------------------------------------------------
+def graham_value(ticker: str, info: Optional[dict] = None) -> dict:
+    """Graham's revised growth formula V = EPS x (8.5 + 2g) x 4.4 / Y and the
+    Graham Number sqrt(22.5 x EPS x BVPS), with the cases where they mislead flagged."""
+    from .config import GRAHAM_BOND_YIELD_ID, GRAHAM_BOND_YIELD_US
+
+    if info is None:
+        try:
+            import yfinance as yf
+            info = yf.Ticker(ticker).info or {}
+        except Exception as e:
+            return {"available": False, "notes": [str(e)]}
+    eps = _n(info.get("trailingEps"))
+    bvps = _n(info.get("bookValue"))
+    price = _n(info.get("currentPrice") or info.get("regularMarketPrice"))
+    fin_ccy, px_ccy = info.get("financialCurrency"), info.get("currency")
+    if fin_ccy and px_ccy and fin_ccy != px_ccy:
+        return {"available": False, "notes": [
+            f"Earnings are reported in {fin_ccy} but the price is in {px_ccy} (e.g. an ADR); "
+            "Graham values would be in the wrong currency."]}
+    if eps is None or eps <= 0:
+        return {"available": False, "notes": [
+            "Graham needs positive earnings; this company has a loss or no EPS data."]}
+
+    notes = []
+    raw_g = _n(info.get("earningsGrowth"))
+    # Graham used expected long-run growth and warned against high rates; cap at 0–15%.
+    g = max(0.0, min(15.0, (raw_g or 0.05) * 100))
+    if raw_g is None:
+        notes.append("No growth estimate from the provider; assumed 5%.")
+    elif raw_g * 100 > 15:
+        notes.append(f"Provider growth {raw_g:.0%} capped at 15%: Graham's formula overvalues fast growers.")
+    y = GRAHAM_BOND_YIELD_ID if str(ticker).upper().endswith(".JK") else GRAHAM_BOND_YIELD_US
+    value = eps * (8.5 + 2 * g) * 4.4 / y
+    number = math.sqrt(22.5 * eps * bvps) if bvps and bvps > 0 else None
+    if number is None:
+        notes.append("Graham Number needs positive book value per share.")
+    sector = (info.get("sector") or "").lower()
+    if "financial" in sector:
+        notes.append("Banks and insurers: book value matters more than this growth formula.")
+    if "technology" in sector or "communication" in sector:
+        notes.append("Asset-light companies (software, platforms) often look 'overvalued' on Graham; "
+                      "it was built for industrial firms with tangible assets.")
+    return {
+        "available": True,
+        "formula_value": round(value, 2),
+        "graham_number": None if number is None else round(number, 2),
+        "margin_of_safety_price": round(value * 2 / 3, 2),
+        "current_price": price,
+        "vs_price_pct": None if price is None else round(_pct(value, price), 1),
+        "assumptions": {"eps": eps, "bvps": bvps, "growth_pct": round(g, 1), "bond_yield_pct": y},
+        "notes": notes,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Transparent DCF (sanity range, not a bank model)
 # ---------------------------------------------------------------------------
 def simple_dcf(
@@ -415,6 +472,7 @@ def build_fundamental_insight(
     earnings = _earnings_revision_block(ticker)
     relative = _relative_multiples(ticker, peers)
     dcf = simple_dcf(ticker)
+    graham = graham_value(ticker)
     sentiment = sentiment_block(ticker)
     macro = macro_snapshot() if include_macro else {"available": False, "rows": {}, "notes": []}
 
@@ -458,6 +516,7 @@ def build_fundamental_insight(
         "earnings": earnings,
         "relative": relative,
         "dcf": dcf,
+        "graham": graham,
         "sentiment": sentiment,
         "macro": macro,
         "disclaimer": (

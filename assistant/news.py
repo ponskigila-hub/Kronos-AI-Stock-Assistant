@@ -200,4 +200,9 @@ def get_news(ticker, limit=8):
 
     result = (items, {"avg_score": avg, "label": label, "positive": pos, "negative": neg, "neutral": neu})
     _news_cache[cache_key] = (time.time(), result)
+    try:
+        from . import db
+        db.record_news_sentiment(ticker, avg, [i.get("title", "") for i in items])
+    except Exception:
+        pass  # logging history must never break the news feature
     return result
