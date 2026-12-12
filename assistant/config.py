@@ -54,7 +54,15 @@ DETAILED_FORECAST_RUNS = int(os.getenv("DETAILED_FORECAST_RUNS", "8"))
 # 0.0 = pure Kronos. Small values (0.15–0.25) damp extreme level jumps
 # without erasing the model's directional signal. Set FORECAST_DRIFT_BLEND=0
 # to disable entirely.
-FORECAST_DRIFT_BLEND = float(os.getenv("FORECAST_DRIFT_BLEND", "0.18"))
+FORECAST_DRIFT_BLEND = float(os.getenv("FORECAST_DRIFT_BLEND", "0"))
+# Days of history fed to Kronos. Kronos normalises each window by its own mean, so with
+# 400 days its path mostly reverted to the 400-day average (corr +0.96 in a 64-window
+# walk-forward test, Dec 2026); 128 days cut that to +0.68.
+KRONOS_CONTEXT_DAYS = int(os.getenv("KRONOS_CONTEXT_DAYS", "128"))
+# Keep this share of Kronos's predicted move (0 = "no change", 1 = raw Kronos).
+# 0.2 was chosen leave-one-ticker-out on 8 US/IDX tickers: held-out 14-day error 5.80%
+# vs 5.77% for "no change", bias -0.2%, ~80% of real prices inside the range.
+FORECAST_SHRINK = float(os.getenv("FORECAST_SHRINK", "0.2"))
 # Damp multi-horizon drift slope when recent vol spikes vs 60d baseline.
 # Higher = more damping during volatility spikes. 0 = no vol damping.
 FORECAST_VOL_DAMPING = float(os.getenv("FORECAST_VOL_DAMPING", "0.25"))

@@ -50,7 +50,7 @@ _misses = 0
 
 
 def make_key(x_df, x_timestamp, pred_len, n_runs, lookback, T, top_p,
-             sample_count, anchor_to_last_close, drift_blend=0.0, vol_damping=0.0):
+             sample_count, anchor_to_last_close, drift_blend=0.0, vol_damping=0.0, shrink=1.0):
     """
     Build a stable fingerprint of everything that determines Kronos's
     output: the exact history window fed to the model (via a vectorized
@@ -73,6 +73,7 @@ def make_key(x_df, x_timestamp, pred_len, n_runs, lookback, T, top_p,
         bool(anchor_to_last_close),
         round(float(drift_blend), 4),
         round(float(vol_damping), 4),
+        round(float(shrink), 4),
     )
     return hashlib.md5("|".join(str(p) for p in parts).encode()).hexdigest()
 

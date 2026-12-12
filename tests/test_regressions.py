@@ -139,3 +139,35 @@ def test_graham_value_formula_and_guards():
     assert g["assumptions"]["growth_pct"] == 15.0
     assert not graham_value("X", info={"trailingEps": -1.0})["available"]
     assert not graham_value("X", info={"trailingEps": 2.0, "currency": "USD", "financialCurrency": "TWD"})["available"]
+
+
+def test_forecast_uses_short_context_and_shrinks_the_move(monkeypatch):
+    """Bias fix: Kronos sees KRONOS_CONTEXT_DAYS, and only FORECAST_SHRINK of its move is kept."""
+    import numpy as np
+    import pandas as pd
+    from assistant import forecaster
+
+    seen = {}
+
+    class JumpPredictor:  # predicts +10% flat, so the kept move is easy to read
+        max_context = 512
+
+        def predict(self, df, x_timestamp, y_timestamp, pred_len, **kw):
+            seen["rows"] = len(df)
+            return pd.DataFrame([df.iloc[-1].values.astype(float) * 1.10] * pred_len, columns=df.columns)
+
+    monkeypatch.setattr(forecaster, "get_predictor", lambda: JumpPredictor())
+    monkeypatch.setattr(forecaster.forecast_cache, "get", lambda k: None)
+    monkeypatch.setattr(forecaster, "FORECAST_SHRINK", 0.2)
+    monkeypatch.setattr(forecaster, "FORECAST_DRIFT_BLEND", 0.0)
+    monkeypatch.setattr(forecaster, "KRONOS_CONTEXT_DAYS", 128)
+    n = 400
+    close = np.full(n, 100.0)
+    hist = pd.DataFrame({
+        "timestamps": pd.bdate_range("2025-01-01", periods=n),
+        "open": close, "high": close, "low": close, "close": close,
+        "volume": np.full(n, 1e6), "amount": np.full(n, 1e8),
+    })
+    fc = forecaster.run_forecast(hist, pred_len=5, n_runs=1, anchor_to_last_close=False)
+    assert seen["rows"] == 128
+    assert abs(fc["pred_df"]["close"].iloc[-1] - 102.0) < 1e-6  # 20% of the +10% move
