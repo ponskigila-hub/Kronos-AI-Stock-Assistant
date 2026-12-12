@@ -38,7 +38,6 @@
           <div class="stk-change" id="stkChange">—</div>
           <div class="stk-vs-close" id="stkVsClose"></div>
         </div>
-        <a class="btn stk-details-btn" id="stkLinkInsights" href="/insights">View Details →</a>
       </div>
       <div class="stk-hero-right">
         <div class="stk-ranges" id="stkRanges" role="tablist" aria-label="Chart range">
@@ -52,6 +51,16 @@
         </div>
         <p class="stk-asof" id="stkAsof"></p>
       </div>
+    </section>
+
+    <section class="stk-actions" id="stkActions" aria-label="Next steps">
+      <span class="stk-actions-label">Next steps for <strong id="stkActionsTicker">—</strong></span>
+      <a class="btn" data-next="/forecast" href="#">Forecast</a>
+      <a class="btn btn-ghost" data-next="/valuation" href="#">Compare peers</a>
+      <a class="btn btn-ghost" data-next="/insights" href="#">Fundamentals</a>
+      <a class="btn btn-ghost" data-next="/invest" href="#">Invest plan</a>
+      <a class="btn btn-ghost" data-next="/news" href="#">News</a>
+      <button class="btn btn-ghost" type="button" id="stkWatchAdd">+ Watchlist</button>
     </section>
 
     <!-- 3-column: Performance | Key Stats | Analyst -->
@@ -102,10 +111,6 @@
       <p class="stk-about" id="stkAbout"></p>
     </section>
 
-    <section class="stk-actions" id="stkActions">
-      <a class="btn btn-ghost" id="stkLinkForecast" href="#">Forecast</a>
-      <a class="btn btn-ghost" id="stkLinkNews" href="#">News</a>
-    </section>
   </div>
 </div>
 {% endblock %}

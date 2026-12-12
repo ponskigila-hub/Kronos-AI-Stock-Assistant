@@ -15,17 +15,19 @@
   <div class="hero-copy">
     <p class="hero-eyebrow">Kronos Intelligence · research, not orders</p>
     <h1 class="hero-title">
-      See the<br>path.<br>
-      <span class="hero-accent">Plan the<br>position.</span>
+      See the path.<br>
+      <span class="hero-accent">Plan the position.</span>
     </h1>
     <p class="hero-lead">
-      Foundation-model forecasts, news context, entry zones, and sell targets —
-      in one calm desk. No broker. No Claude dependency. Your decision.
+      Look up any stock to see its price, a short-term forecast range, news and valuation —
+      then plan an entry. Research only: nothing here places orders.
     </p>
-    <div class="hero-cta">
-      <a class="btn btn-lg btn-hero-primary" href="{{ url_for('invest_page') }}">Build invest plan <span aria-hidden="true">→</span></a>
-      <a class="btn btn-ghost btn-lg btn-hero-secondary" href="{{ url_for('forecast') }}">Run a forecast <span aria-hidden="true">→</span></a>
-    </div>
+    <form class="stk-search home-search" action="{{ url_for('stock_page') }}" method="get">
+      <input type="text" name="ticker" class="stk-search-input" placeholder="Enter a ticker — AAPL, NVDA, BBCA.JK…"
+             required maxlength="20" aria-label="Ticker symbol" autocomplete="off">
+      <button class="btn btn-hero-primary stk-search-btn" type="submit">Look up</button>
+    </form>
+    <p class="home-search-hint">Not sure what to look at? Try the <a href="{{ url_for('screener') }}">Screener</a> or ask in <a href="{{ url_for('chat') }}">Chat</a>.</p>
     <div class="hero-markets">
       <div class="hero-mkt">
         <span class="mkt-dot" id="heroUsDot"></span>
@@ -47,194 +49,101 @@
 
 <section class="home-section home-workflow">
   <div class="home-section-head">
-    <h2>Research workflow</h2>
-    <p>How an equity desk uses Kronos — from universe to a written view, before any size decision.</p>
+    <h2>How to use Kronos</h2>
+    <p>Three steps from a ticker to a plan.</p>
   </div>
   <ol class="wf-track">
-    <li class="wf-step">
-      <a class="wf-card" href="{{ url_for('screener') }}">
-        <span class="wf-num">01</span>
-        <h3>Screen the universe</h3>
-        <p>Cut noise with trend, momentum, liquidity, and risk filters. Leave a short list, not a hundred tabs.</p>
-        <span class="wf-go">Screener →</span>
-      </a>
-    </li>
-    <li class="wf-step">
-      <a class="wf-card" href="{{ url_for('stock_page') }}">
-        <span class="wf-num">02</span>
-        <h3>Read the name</h3>
-        <p>Price path, multi-horizon returns, key stats, consensus, and technical structure on one Stock page.</p>
-        <span class="wf-go">Stock view →</span>
-      </a>
-    </li>
-    <li class="wf-step">
-      <a class="wf-card" href="{{ url_for('research_page') }}">
-        <span class="wf-num">03</span>
-        <h3>Deep work on the desk</h3>
-        <p>Compare peers, run Wall Street / financials templates, note the thesis, check options tilt when listed.</p>
-        <span class="wf-go">Research Hub →</span>
-      </a>
-    </li>
-    <li class="wf-step">
-      <a class="wf-card" href="{{ url_for('forecast') }}">
-        <span class="wf-num">04</span>
-        <h3>Map scenarios</h3>
-        <p>Near-term path with a high / centre / low band. Treat it as a scenario set for the note—not a target price mandate.</p>
-        <span class="wf-go">Forecast →</span>
-      </a>
-    </li>
-    <li class="wf-step">
-      <a class="wf-card" href="{{ url_for('valuation') }}">
-        <span class="wf-num">05</span>
-        <h3>Pressure-test vs peers</h3>
-        <p>Same metrics, same periods: growth, margins, profitability, multiples. Mark where the name leads or lags.</p>
-        <span class="wf-go">Peer valuation →</span>
-      </a>
-    </li>
-    <li class="wf-step">
-      <a class="wf-card" href="{{ url_for('watchlist') }}">
-        <span class="wf-num">06</span>
-        <h3>Watch and write</h3>
-        <p>Park the name with thesis notes and invalidation. Use the nav strip for daily % without reopening everything.</p>
-        <span class="wf-go">Watchlist →</span>
-      </a>
-    </li>
-    <li class="wf-step">
-      <a class="wf-card" href="{{ url_for('backtest') }}">
-        <span class="wf-num">07</span>
-        <h3>Validate before size</h3>
-        <p>Walk-forward / paper checks under past conditions. Research aid only—Kronos does not place orders.</p>
-        <span class="wf-go">Backtest &amp; paper →</span>
-      </a>
-    </li>
+    <li class="wf-step"><a class="wf-card" href="{{ url_for('stock_page') }}"><span class="wf-num">01</span><h3>Look up a stock</h3><p>Enter a ticker above. The Stock page shows the chart, stats and links to every other tool for that company.</p><span class="wf-go">Stock →</span></a></li>
+    <li class="wf-step"><a class="wf-card" href="{{ url_for('forecast') }}"><span class="wf-num">02</span><h3>Check the forecast</h3><p>See the likely price range for the next few weeks. Read it as a scenario band, not a promise.</p><span class="wf-go">Forecast →</span></a></li>
+    <li class="wf-step"><a class="wf-card" href="{{ url_for('invest_page') }}"><span class="wf-num">03</span><h3>Plan and save</h3><p>Build an entry zone and targets, then add the stock to your watchlist to follow it.</p><span class="wf-go">Invest plan →</span></a></li>
   </ol>
 </section>
-
 <section class="home-section home-desk">
   <div class="home-section-head">
-    <h2>The desk</h2>
-    <p>One card per tool—what you get, and when to open it.</p>
+    <h2>Start here</h2>
+    <p>The everyday tools — most people only need these.</p>
   </div>
   <div class="fx-grid">
-    <a class="fx-card fx-card-link" href="{{ url_for('forecast') }}">
-      <h3 class="fx-title">Forecast</h3>
-      <p class="fx-lead">Path and range for scenario planning—not a single-point prediction.</p>
-      <ul class="fx-list">
-        <li>High / centre / low band</li>
-        <li>Best for 1–2 week horizons</li>
-        <li>Research only—no auto orders</li>
-      </ul>
-      <span class="fx-cta">Run forecast →</span>
-    </a>
     <a class="fx-card fx-card-link" href="{{ url_for('stock_page') }}">
-      <h3 class="fx-title">Stock view</h3>
-      <p class="fx-lead">Chart, performance, stats, consensus, and technicals together.</p>
-      <ul class="fx-list">
-        <li>1W–multi-year returns</li>
-        <li>Key stats &amp; analyst snapshot</li>
-        <li>Structured technical panel</li>
-      </ul>
+      <h3 class="fx-title">Stock</h3>
+      <p class="fx-lead">Price chart, returns, key stats, analyst consensus and technicals for one company.</p>
       <span class="fx-cta">Open Stock →</span>
     </a>
-    <a class="fx-card fx-card-link" href="{{ url_for('research_page') }}">
-      <h3 class="fx-title">Research Hub</h3>
-      <p class="fx-lead">Compare, templates, thesis, and options—without tool-hopping.</p>
-      <ul class="fx-list">
-        <li>Side-by-side names, same horizon</li>
-        <li>Wall Street &amp; financials templates</li>
-        <li>Thesis notes stay on the desk</li>
-      </ul>
-      <span class="fx-cta">Open Research →</span>
-    </a>
-    <a class="fx-card fx-card-link" href="{{ url_for('valuation') }}">
-      <h3 class="fx-title">Peer valuation</h3>
-      <p class="fx-lead">Judge the name against 3–5 close competitors on shared metrics.</p>
-      <ul class="fx-list">
-        <li>Growth, margins, multiples</li>
-        <li>Edges and threats spelled out</li>
-        <li>Context for your risk rules</li>
-      </ul>
-      <span class="fx-cta">Compare peers →</span>
-    </a>
-    <a class="fx-card fx-card-link" href="{{ url_for('chat') }}">
-      <h3 class="fx-title">Chat</h3>
-      <p class="fx-lead">Ask in plain language; keep threads as sessions.</p>
-      <ul class="fx-list">
-        <li>Forecast, dig, breakdown by chat</li>
-        <li>Reopen or delete sessions</li>
-        <li>Beginner-friendly by default</li>
-      </ul>
-      <span class="fx-cta">Start chat →</span>
+    <a class="fx-card fx-card-link" href="{{ url_for('forecast') }}">
+      <h3 class="fx-title">Forecast</h3>
+      <p class="fx-lead">Kronos model's price path for the next 1–4 weeks, with a high / centre / low range.</p>
+      <span class="fx-cta">Run a forecast →</span>
     </a>
     <a class="fx-card fx-card-link" href="{{ url_for('watchlist') }}">
       <h3 class="fx-title">Watchlist</h3>
-      <p class="fx-lead">Names, thesis, and today’s move in one place.</p>
-      <ul class="fx-list">
-        <li>Notes beside each ticker</li>
-        <li>% strip under the nav</li>
-        <li>One hop into Stock</li>
-      </ul>
+      <p class="fx-lead">Save tickers with notes and a buy zone; today's moves show in the strip under the menu.</p>
       <span class="fx-cta">Open watchlist →</span>
     </a>
+    <a class="fx-card fx-card-link" href="{{ url_for('chat') }}">
+      <h3 class="fx-title">Chat</h3>
+      <p class="fx-lead">Ask in plain language — “forecast NVDA”, “compare AAPL and MSFT”, “risks for TSLA”.</p>
+      <span class="fx-cta">Start a chat →</span>
+    </a>
+  </div>
+</section>
+<section class="home-section home-desk">
+  <div class="home-section-head">
+    <h2>Research deeper</h2>
+    <p>When you want to understand a company before deciding.</p>
+  </div>
+  <div class="fx-grid">
     <a class="fx-card fx-card-link" href="{{ url_for('screener') }}">
       <h3 class="fx-title">Screener</h3>
-      <p class="fx-lead">Build a short list before deep work.</p>
-      <ul class="fx-list">
-        <li>Trend, momentum, risk filters</li>
-        <li>Presets for common scans</li>
-        <li>Hand-off to Stock / Research</li>
-      </ul>
-      <span class="fx-cta">Open screener →</span>
+      <p class="fx-lead">Filter the S&amp;P 500, NASDAQ-100 or your own list down to a short list of candidates.</p>
+      <span class="fx-cta">Find candidates →</span>
     </a>
+    <a class="fx-card fx-card-link" href="{{ url_for('valuation') }}">
+      <h3 class="fx-title">Valuation</h3>
+      <p class="fx-lead">Compare a company with 3–5 competitors on growth, margins and multiples.</p>
+      <span class="fx-cta">Compare peers →</span>
+    </a>
+    <a class="fx-card fx-card-link" href="{{ url_for('insights_page') }}">
+      <h3 class="fx-title">Fundamentals</h3>
+      <p class="fx-lead">Earnings, financial statements, a simple DCF range and headline sentiment.</p>
+      <span class="fx-cta">See fundamentals →</span>
+    </a>
+    <a class="fx-card fx-card-link" href="{{ url_for('news') }}">
+      <h3 class="fx-title">News</h3>
+      <p class="fx-lead">Latest headlines for a ticker with a positive / negative sentiment read.</p>
+      <span class="fx-cta">Read news →</span>
+    </a>
+    <a class="fx-card fx-card-link" href="{{ url_for('research_page') }}">
+      <h3 class="fx-title">Research desk</h3>
+      <p class="fx-lead">Side-by-side comparison, analysis templates, saved theses and options positioning.</p>
+      <span class="fx-cta">Open research desk →</span>
+    </a>
+  </div>
+</section>
+<section class="home-section home-desk">
+  <div class="home-section-head">
+    <h2>Plan &amp; practice</h2>
+    <p>Turn research into a plan, and check it before using real money.</p>
+  </div>
+  <div class="fx-grid">
     <a class="fx-card fx-card-link" href="{{ url_for('invest_page') }}">
       <h3 class="fx-title">Invest plan</h3>
-      <p class="fx-lead">Longer-horizon entry ideas and staged targets.</p>
-      <ul class="fx-list">
-        <li>Zone-style framing</li>
-        <li>Checklist-friendly output</li>
-        <li>Not a broker ticket</li>
-      </ul>
-      <span class="fx-cta">Build plan →</span>
-    </a>
-    <a class="fx-card fx-card-link" href="{{ url_for('daytrade_page') }}">
-      <h3 class="fx-title">Day trade desk</h3>
-      <p class="fx-lead">Intraday process checklist—separate from long-term notes.</p>
-      <ul class="fx-list">
-        <li>Setup-oriented scans</li>
-        <li>Risk fields you set</li>
-        <li>No order routing</li>
-      </ul>
-      <span class="fx-cta">Open day trade →</span>
+      <p class="fx-lead">A buy zone, stop-loss and staged sell targets sized to your account and risk.</p>
+      <span class="fx-cta">Build a plan →</span>
     </a>
     <a class="fx-card fx-card-link" href="{{ url_for('simulation_page') }}">
-      <h3 class="fx-title">Paper portfolio</h3>
-      <p class="fx-lead">Demo positions with real prices to grade ideas later.</p>
-      <ul class="fx-list">
-        <li>Paper size, not live fills</li>
-        <li>Track forecast quality over time</li>
-        <li>Research aid only</li>
-      </ul>
-      <span class="fx-cta">Open paper →</span>
+      <h3 class="fx-title">Demo trade</h3>
+      <p class="fx-lead">Paper portfolio with live prices — buy and sell without real money and grade the forecasts later.</p>
+      <span class="fx-cta">Open demo portfolio →</span>
     </a>
     <a class="fx-card fx-card-link" href="{{ url_for('backtest') }}">
       <h3 class="fx-title">Backtest</h3>
-      <p class="fx-lead">Walk-forward style checks under past conditions.</p>
-      <ul class="fx-list">
-        <li>History before trust</li>
-        <li>Structured metrics</li>
-        <li>Not a performance guarantee</li>
-      </ul>
-      <span class="fx-cta">Run backtest →</span>
+      <p class="fx-lead">How accurate past Kronos forecasts were for a ticker, versus simple baselines.</p>
+      <span class="fx-cta">Check accuracy →</span>
     </a>
-    <a class="fx-card fx-card-link" href="{{ url_for('chat') }}">
-      <h3 class="fx-title">Tool search</h3>
-      <p class="fx-lead">Jump to any desk tool without hunting the menu.</p>
-      <ul class="fx-list">
-        <li>Ctrl+K from most pages</li>
-        <li>Same entry point everywhere</li>
-        <li>Less navigation tax</li>
-      </ul>
-      <span class="fx-cta">Search tools →</span>
+    <a class="fx-card fx-card-link" href="{{ url_for('daytrade_page') }}">
+      <h3 class="fx-title">Day trade (advanced)</h3>
+      <p class="fx-lead">Intraday scanner, entry timer and exit planner. For experienced traders only.</p>
+      <span class="fx-cta">Open day trade desk →</span>
     </a>
   </div>
 </section>

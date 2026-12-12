@@ -42,6 +42,13 @@ def fake_backend(monkeypatch):
     monkeypatch.setattr(simulation, "validate_ticker", lambda t: (True, t.upper()))
     monkeypatch.setattr(simulation, "SIMULATION_STARTING_CASH", 10000.0)
     monkeypatch.setattr(simulation, "SIMULATION_FORECAST_HORIZON", 14)
+    # Block the live news/analyst lookup so the snapshot is the mocked forecast only.
+    from assistant import news
+
+    def no_network(*_a, **_k):
+        raise RuntimeError("network disabled in tests")
+
+    monkeypatch.setattr(news, "get_news", no_network)
     yield fake
 
 
