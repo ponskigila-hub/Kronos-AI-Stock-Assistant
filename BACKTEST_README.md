@@ -73,6 +73,32 @@ artifacts of a plumbing bug or too little data. Always run with enough
 windows (20-30+) before trusting a result, and treat the reliability
 warnings as a first filter, not a final verdict.
 
+## December 2026: bias fix, range check, repeatable runs
+
+A 64-window walk-forward test (AAPL, MSFT, NVDA, SPY, JPM, XOM, BBCA.JK, TLKM.JK;
+14 trading days ahead) found that with a 400-day context Kronos's predicted move
+correlated +0.96 with "back to the 400-day average": it called "down" about two
+times out of three. Kronos normalizes each window by its own mean, so a long
+window drags the forecast toward that mean.
+
+- **Shorter context**: the model now sees `KRONOS_CONTEXT_DAYS=128` days
+  (correlation fell to +0.68). The full fetched history is still used for
+  volatility and indicators.
+- **Shrinkage**: only `FORECAST_SHRINK=0.2` of the predicted move is kept, chosen
+  leave-one-ticker-out (each ticker scored with a setting picked on the others).
+  Drift blending is off (`FORECAST_DRIFT_BLEND=0`).
+- **Result**: held-out 14-day error 5.80% vs 5.77% for "no change", bias -0.2%,
+  about 80% of real prices inside the range. Before: 11.6% error, 41% inside.
+  The forecast is now unbiased and its range is calibrated, but it does **not**
+  beat "no change" on the centre line.
+- **Range check**: every Kronos forecast records its P10-P90 band, and the report
+  shows how often the real price ended inside it (`band_coverage` in
+  `metrics_by_model_horizon.csv`). About 80% means well calibrated; much lower
+  means the range is too narrow.
+- **Repeatable**: the Kronos adapter seeds PyTorch from the window length, so the
+  same data and settings give the same numbers.
+- **Small-sample warning**: the quick report adds a caution line under 30 forecasts.
+
 ## Running on limited hardware (8GB RAM, no GPU / AMD Radeon iGPU)
 
 Kronos runs on CPU automatically when no CUDA/MPS GPU is detected (an AMD
@@ -246,13 +272,14 @@ understand `"backtest AAPL"` directly:
 ```
 you> backtest AAPL
 
-bot> Backtest for AAPL -- example output only; horizons [5, 14, 30] days (expanding window):
+bot> Backtest for AAPL -- illustrative output (made-up numbers; your run will differ); horizons [5, 14, 30] days (expanding window):
        30 endpoint origins observed (requested cap 30; origins spaced about 30 trading bars apart)
-       h=5 bars: price RMSE=2.10, return RMSE=2.1%, MAE=1.50, direction accuracy=58.0%, IC=0.12
-       h=14 bars: price RMSE=4.30, return RMSE=4.3%, MAE=3.10, direction accuracy=55.0%, IC=0.08
-       h=30 bars: price RMSE=7.80, return RMSE=7.8%, MAE=5.90, direction accuracy=52.0%
-     At 30-bar horizon, ranked by endpoint return RMSE (lower is better; not trading returns): Kronos, Linear Regression, Naive (last close)
-     Simulated trading at 30d horizon: total return 12.4%, Sharpe 1.35, win rate 61.0%, max drawdown -5.2%, 8 trades.
+       h=5 bars: price RMSE=8.40, return RMSE=3.6%, MAE=6.10, direction accuracy=50.0%, IC=0.02
+       h=14 bars: price RMSE=14.20, return RMSE=6.0%, MAE=10.80, direction accuracy=46.7%, IC=-0.04
+       h=30 bars: price RMSE=21.50, return RMSE=9.1%, MAE=16.90, direction accuracy=53.3%
+       Range check (price ended inside the shown P10-P90 range; ~80% is well calibrated): h=5: 83%, h=14: 80%, h=30: 77%
+     At 30-bar horizon, ranked by endpoint return RMSE (lower is better; not trading returns): Naive (last close), Kronos, Linear Regression
+     Simulated trading at 30d horizon: total return 1.8%, Sharpe 0.21, win rate 50.0%, max drawdown -9.4%, 8 trades.
      Forecast-loss significance uses paired endpoint return errors; fewer than 20 origins yields no p-value. Historical results are not proof of future profit.
 ```
 

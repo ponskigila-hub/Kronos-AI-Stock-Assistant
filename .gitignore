@@ -95,3 +95,6 @@ backtest_results/
 last_chart.html
 future_predictions.csv
 kronos_prediction.png
+
+# Local Claude Code preview config
+.claude/
