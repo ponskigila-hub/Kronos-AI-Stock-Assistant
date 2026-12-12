@@ -1,5 +1,12 @@
 # Kronos AI Stock Assistant
 
+<p align="center">
+  <img src="docs/demo.webp" width="800"
+       alt="Kronos in 10 seconds: type a ticker on the home page, open its Stock page with chart, stats and next steps, then run a Kronos forecast with a high, centre and low price range">
+</p>
+
+<p align="center"><em>Type a ticker → read the Stock page → run a forecast. Full tour in <a href="FEATURES.md">FEATURES.md</a>.</em></p>
+
 Conversational AI stock analysis and forecasting app built on top of **Kronos** — a foundation transformer model for financial time series (OHLCV).
 
 The core forecasting engine is the open-source Kronos model. This project wraps it with automatic market data, technical indicators, news sentiment, fundamentals, a stock screener, walk-forward backtesting, paper-trading simulation, relative valuation, interactive charts, and a full web UI + optional Discord/WhatsApp bots.
