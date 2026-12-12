@@ -141,6 +141,7 @@ body {
 }
 
 a { color: var(--gold); text-decoration: none; }
+[hidden] { display: none !important; }
 a:hover { text-decoration: underline; }
 
 ::selection { background: var(--gold); color: var(--ink-0); }
@@ -1172,7 +1173,7 @@ textarea:focus { border-color: var(--gold-dim); }
 /* --------------------------------------------------------- dashboard feature grid
    Visual, interactive replacement for the old plain text index list --
    each entry gets a small line-art icon that animates on hover, plus a
-   scroll-triggered stagger-in (see static/js/dashboard.js). */
+   scroll-triggered stagger-in. */
 
 .feature-grid {
   display: flex;
@@ -2601,7 +2602,7 @@ textarea:focus { border-color: var(--gold-dim); }
   margin: 0 0 22px;
   font-weight: 600;
 }
-
+/* Sized so the ticker lookup stays above the fold on a laptop screen */
 /* ~2× original landing size: was ~36–56, then 54–84 → now ~72–112 */
 .hero-photo .hero-title {
   font-family: var(--serif);
@@ -4335,8 +4336,8 @@ body.page-chat .main {
 }
 .stk-search-input:focus {
   outline: none;
-  border-color: #2ee6a8;
-  box-shadow: 0 0 0 3px rgba(46, 230, 168, 0.15);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 20%, transparent);
 }
 .stk-search-btn { border-radius: 999px; min-height: 42px; }
 .stk-status { margin: 0 0 12px; font-size: 0.8rem; color: var(--bone-dim, #8b949e); }
@@ -4401,17 +4402,6 @@ body.page-chat .main {
   font-size: 0.8rem;
   color: var(--bone-dim, #8b949e);
 }
-.stk-details-btn {
-  margin-top: auto;
-  align-self: flex-start;
-  border-radius: 999px !important;
-  background: linear-gradient(135deg, #2ee6a8, #1ab889) !important;
-  color: #041018 !important;
-  border: 0 !important;
-  font-weight: 700 !important;
-  padding: 10px 18px !important;
-}
-
 .stk-hero-right {
   min-width: 0;
   display: flex;
@@ -5871,3 +5861,14 @@ body.page-chat .main {
 :root:not([data-theme="dark"]) .fc-chart-title,
 :root:not([data-theme="dark"]) .fc-insight-label,
 :root:not([data-theme="dark"]) .fc-explain-body { color: #1c1a17; }
+
+
+/* Home: ticker lookup in the hero */
+.home-search { max-width: 460px; margin: 22px 0 8px; }
+.home-search .stk-search-input { padding: 13px 18px; font-size: 1rem; }
+.home-search-hint { margin: 0 0 18px; font-size: 0.85rem; color: var(--bone-dim, #8b949e); }
+
+/* Stock: next-steps bar under the price panel */
+.stk-actions { align-items: center; margin: 0 0 18px; }
+.stk-actions-label { font-size: 0.85rem; color: var(--bone-dim, #8b949e); margin-right: 4px; }
+.stk-actions-label strong { color: var(--gold); font-family: var(--mono, monospace); }

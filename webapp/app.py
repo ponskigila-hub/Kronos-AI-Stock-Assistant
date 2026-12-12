@@ -1895,4 +1895,6 @@ if __name__ == "__main__":
     # navigating away from /chat, and the polling requests that check on
     # them need to be served concurrently with whatever else is happening,
     # not queued behind a single-threaded dev server.
-    app.run(host="0.0.0.0", port=port, debug=debug, use_reloader=use_reloader, threaded=True)
+    # The debugger can execute code, so debug mode is localhost-only unless WEBAPP_HOST overrides it.
+    host = os.getenv("WEBAPP_HOST", "127.0.0.1" if debug else "0.0.0.0")
+    app.run(host=host, port=port, debug=debug, use_reloader=use_reloader, threaded=True)

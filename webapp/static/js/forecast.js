@@ -237,7 +237,7 @@
         (ticker || "ticker") +
         '">';
       frame.style.display = "block";
-      if (wrap) wrap.style.display = "block";
+      if (wrap) { wrap.hidden = false; wrap.style.display = "block"; }
     }
 
     if (section) {

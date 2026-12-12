@@ -38,13 +38,13 @@
   }
 
   function setActions(ticker) {
-    const f = document.getElementById("stkLinkForecast");
-    const n = document.getElementById("stkLinkNews");
-    const ins = document.getElementById("stkLinkInsights");
+    const q = "?ticker=" + encodeURIComponent(ticker);
     const chat = document.getElementById("stkLinkChat");
-    if (f) f.href = "/forecast?ticker=" + encodeURIComponent(ticker);
-    if (n) n.href = "/news?ticker=" + encodeURIComponent(ticker);
-    if (ins) ins.href = "/insights";
+    document.querySelectorAll("#stkActions [data-next]").forEach(function (a) { a.href = a.dataset.next + q; });
+    const label = document.getElementById("stkActionsTicker");
+    if (label) label.textContent = ticker;
+    const watch = document.getElementById("stkWatchAdd");
+    if (watch) { watch.disabled = false; watch.textContent = "+ Watchlist"; }
     if (chat) chat.href = "/chat?prefill=" + encodeURIComponent("full wall street breakdown on " + ticker);
   }
 
@@ -455,6 +455,15 @@
     await Promise.all([loadChart(ticker, currentRange), loadProfile(ticker), loadPerformance(ticker), loadTechnical(ticker)]);
     statusEl.textContent = ticker + " · Yahoo Finance";
   }
+
+  document.getElementById("stkWatchAdd").addEventListener("click", function () {
+    const btn = this;
+    if (!currentTicker) return;
+    btn.disabled = true;
+    fetch("/watchlist/add", { method: "POST", body: new URLSearchParams({ ticker: currentTicker }) })
+      .then(function (r) { btn.textContent = r.ok ? "✓ In watchlist" : "Couldn't add"; })
+      .catch(function () { btn.textContent = "Couldn't add"; btn.disabled = false; });
+  });
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();

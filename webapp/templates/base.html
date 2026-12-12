@@ -25,17 +25,17 @@
 
     <nav class="nav" id="nav" aria-label="Primary">
       <a href="{{ url_for('index') }}" class="nav-link {{ 'active' if active == 'home' }}">Home</a>
+      <a href="{{ url_for('forecast') }}" class="nav-link {{ 'active' if active == 'forecast' }}">Forecast</a>
+      <a href="{{ url_for('stock_page') }}" class="nav-link {{ 'active' if active == 'stock' }}">Stock</a>
+      <a href="{{ url_for('watchlist') }}" class="nav-link {{ 'active' if active == 'watchlist' }}">Watchlist</a>
+      <a href="{{ url_for('chat') }}" class="nav-link {{ 'active' if active == 'chat' }}">Chat</a>
 
-      <div class="nav-group {{ 'active' if active in ['forecast','news','screener','valuation','research','insights'] }}">
+      <div class="nav-group {{ 'active' if active in ['screener','news','valuation','insights','research','invest','simulation','backtest','daytrade'] }}">
         <button type="button" class="nav-group-btn" aria-expanded="false" aria-haspopup="true">
-          Research
+          More
           <svg class="nav-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         </button>
         <div class="nav-dropdown" role="menu">
-          <a href="{{ url_for('forecast') }}" class="{{ 'active' if active == 'forecast' }}" role="menuitem">
-            <span class="nav-dd-title">Forecast</span>
-            <span class="nav-dd-desc">Kronos path + context</span>
-          </a>
           <a href="{{ url_for('screener') }}" class="{{ 'active' if active == 'screener' }}" role="menuitem">
             <span class="nav-dd-title">Screener</span>
             <span class="nav-dd-desc">Find candidates by rules</span>
@@ -46,62 +46,34 @@
           </a>
           <a href="{{ url_for('valuation') }}" class="{{ 'active' if active == 'valuation' }}" role="menuitem">
             <span class="nav-dd-title">Valuation</span>
-            <span class="nav-dd-desc">Competitors · growth · margins</span>
+            <span class="nav-dd-desc">Peers, growth &amp; margins</span>
           </a>
-          <a href="{{ url_for('research_page') }}" class="nav-dd-item" role="menuitem">
-            <span class="nav-dd-title">Research Hub</span>
-            <span class="nav-dd-desc">Research Hub · tabs</span>
-          </a>
-          <a href="{{ url_for('insights_page') }}" class="nav-dd-item" role="menuitem">
+          <a href="{{ url_for('insights_page') }}" class="{{ 'active' if active == 'insights' }}" role="menuitem">
             <span class="nav-dd-title">Fundamentals</span>
-            <span class="nav-dd-desc">PEAD · DCF · macro · sentiment</span>
+            <span class="nav-dd-desc">Earnings, DCF &amp; macro</span>
           </a>
-        </div>
-      </div>
-
-      <div class="nav-group {{ 'active' if active in ['stock','invest','watchlist','simulation'] }}">
-        <button type="button" class="nav-group-btn" aria-expanded="false" aria-haspopup="true">
-          Portfolio
-          <svg class="nav-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-        </button>
-        <div class="nav-dropdown" role="menu">
-          <a href="{{ url_for('stock_page') }}" class="{{ 'active' if active == 'stock' }}" role="menuitem">
-            <span class="nav-dd-title">Stock</span>
-            <span class="nav-dd-desc">Price, chart &amp; performance</span>
+          <a href="{{ url_for('research_page') }}" class="{{ 'active' if active == 'research' }}" role="menuitem">
+            <span class="nav-dd-title">Research desk</span>
+            <span class="nav-dd-desc">Compare, options &amp; theses</span>
           </a>
           <a href="{{ url_for('invest_page') }}" class="{{ 'active' if active == 'invest' }}" role="menuitem">
             <span class="nav-dd-title">Invest plan</span>
             <span class="nav-dd-desc">Entry zone &amp; sell targets</span>
           </a>
-          <a href="{{ url_for('watchlist') }}" class="{{ 'active' if active == 'watchlist' }}" role="menuitem">
-            <span class="nav-dd-title">Watchlist</span>
-            <span class="nav-dd-desc">Names you follow</span>
-          </a>
           <a href="{{ url_for('simulation_page') }}" class="{{ 'active' if active == 'simulation' }}" role="menuitem">
             <span class="nav-dd-title">Demo trade</span>
             <span class="nav-dd-desc">Paper portfolio</span>
           </a>
-        </div>
-      </div>
-
-      <div class="nav-group {{ 'active' if active in ['daytrade','backtest'] }}">
-        <button type="button" class="nav-group-btn" aria-expanded="false" aria-haspopup="true">
-          Desk
-          <svg class="nav-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-        </button>
-        <div class="nav-dropdown" role="menu">
-          <a href="{{ url_for('daytrade_page') }}" class="{{ 'active' if active == 'daytrade' }}" role="menuitem">
-            <span class="nav-dd-title">Day trade</span>
-            <span class="nav-dd-desc">Scanner, entry, exits</span>
-          </a>
           <a href="{{ url_for('backtest') }}" class="{{ 'active' if active == 'backtest' }}" role="menuitem">
             <span class="nav-dd-title">Backtest</span>
-            <span class="nav-dd-desc">Walk-forward history</span>
+            <span class="nav-dd-desc">How accurate past forecasts were</span>
+          </a>
+          <a href="{{ url_for('daytrade_page') }}" class="{{ 'active' if active == 'daytrade' }}" role="menuitem">
+            <span class="nav-dd-title">Day trade</span>
+            <span class="nav-dd-desc">Scanner, entry &amp; exits (advanced)</span>
           </a>
         </div>
       </div>
-
-      <a href="{{ url_for('chat') }}" class="nav-link {{ 'active' if active == 'chat' }}">Chat</a>
     </nav>
 
     <div class="topbar-actions">

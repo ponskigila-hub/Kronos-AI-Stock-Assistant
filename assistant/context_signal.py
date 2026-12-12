@@ -363,8 +363,9 @@ def apply_analyst_nudge(forecast_result: dict, analyst: Optional[dict], alpha: f
 
     alpha = min(0.25, float(alpha))  # hard cap so consensus never dominates
     n = len(pred)
-    # Linear path from last_close → target over n steps
-    analyst_path = last_close + (target - last_close) * (np.arange(1, n + 1) / n)
+    # Consensus targets are 12-month (~252 trading days): walk toward it at that
+    # pace, not all the way within the short forecast horizon.
+    analyst_path = last_close + (target - last_close) * (np.arange(1, n + 1) / 252.0)
     kronos_close = pred["close"].values.astype(float)
     blended = (1.0 - alpha) * kronos_close + alpha * analyst_path
     delta = blended - kronos_close
