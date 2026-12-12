@@ -114,6 +114,29 @@
   </div>
 
   <div class="card">
+    <p class="card-title" style="margin-top:0;">Odds check (Time Machine)</p>
+    <p class="sim-muted">If you buy at the ideal entry with this stop, how often has this stock's own past
+      behaviour reached each target first? 10,000 replays built from its past daily moves, plus the same plan
+      started on every real past day. No model and no forecast, so no built-in up or down lean.</p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Target</th>
+            <th>Target first</th>
+            <th>Stop first</th>
+            <th>Neither</th>
+            <th>Real past days</th>
+            <th>Break-even</th>
+          </tr>
+        </thead>
+        <tbody id="outOdds"></tbody>
+      </table>
+    </div>
+    <p class="sim-muted" id="outOddsNote"></p>
+  </div>
+
+  <div class="card">
     <p class="card-title" style="margin-top:0;">What to do</p>
     <ul id="outActions" class="sim-warnings" style="list-style:disc;"></ul>
     <p class="sim-muted" id="outDisclaimer" style="margin-top:12px;"></p>
@@ -211,10 +234,36 @@
       tr.innerHTML =
         "<td><strong>" + t.id + "</strong> " + (t.label || "") + "</td>" +
         "<td class='mono pnl-up'>" + (t.price != null ? t.price : "—") + "</td>" +
-        "<td class='mono'>" + (t.pct_from_ideal != null ? ("+" + t.pct_from_ideal + "%") : "—") + "</td>" +
+        "<td class='mono'>" + (t.pct_from_ideal != null ? ("+" + Number(t.pct_from_ideal).toFixed(1) + "%") : "—") + "</td>" +
         "<td class='sim-muted'>" + (t.basis || "") + "</td>";
       tb.appendChild(tr);
     });
+
+    var ob = document.getElementById("outOdds");
+    ob.innerHTML = "";
+    (d.odds || []).forEach(function (o) {
+      var tr = document.createElement("tr");
+      if (o.error) {
+        tr.innerHTML = "<td><strong>" + o.id + "</strong></td><td colspan='5' class='sim-muted'></td>";
+        tr.lastChild.textContent = "Not available: " + o.error;
+      } else {
+        var m = o.replays, h = o.history;
+        tr.innerHTML =
+          "<td><strong>" + o.id + "</strong> " + o.target + "<br><span class='sim-muted'></span></td>" +
+          "<td class='mono pnl-up'>" + m.target_first_pct + "%</td>" +
+          "<td class='mono pnl-down'>" + m.stop_first_pct + "%</td>" +
+          "<td class='mono'>" + m.neither_pct + "%</td>" +
+          "<td class='mono'>" + h.target_first_pct + "% / " + h.stop_first_pct + "% (n=" + h.n + ")</td>" +
+          "<td class='mono'>" + o.breakeven_win_pct + "%</td>";
+        tr.querySelector(".sim-muted").textContent = o.verdict;
+      }
+      ob.appendChild(tr);
+    });
+    document.getElementById("outOddsNote").textContent = (d.odds && d.odds.length)
+      ? "Horizon " + d.odds[0].days + " trading days, seed " + ((d.odds[0].replays || {}).seed || 19) +
+        " (same inputs give the same numbers). Real past days overlap, so they are not independent. " +
+        "Break-even = how often a target must come first to not lose money. Assumes you are filled at the ideal entry, and that the coming weeks behave like the last ~2 years, trend included. The verdict uses the less favourable of the two."
+      : "";
 
     var ul = document.getElementById("outActions");
     ul.innerHTML = "";

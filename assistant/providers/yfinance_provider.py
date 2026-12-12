@@ -55,6 +55,11 @@ class YFinanceProvider(MarketDataProvider):
 
         df["amount"] = df["volume"] * df[["open", "high", "low", "close"]].mean(axis=1)
 
+        if interval == "1d" and _session_open(symbol):
+            # Mid-session the last daily row is an unfinished candle (low volume, narrow range);
+            # the model was trained on completed days, so forecast from the last finished one.
+            df = df.iloc[:-1]
+
         df = df.reset_index()
         date_col = "Date" if "Date" in df.columns else "Datetime"
         df = df.rename(columns={date_col: "timestamps"})
@@ -83,3 +88,11 @@ class YFinanceProvider(MarketDataProvider):
             raise
         except Exception as e:
             raise ProviderDataError(f"Quote lookup failed for '{symbol}': {e}")
+
+
+def _session_open(symbol):
+    """True while the symbol's exchange is in its regular session (today's bar is still forming)."""
+    try:
+        return yf.Ticker(symbol).info.get("marketState") == "REGULAR"
+    except Exception:
+        return False  # unknown: keep the row rather than drop real data
