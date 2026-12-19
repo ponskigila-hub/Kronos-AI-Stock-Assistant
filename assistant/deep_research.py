@@ -167,7 +167,7 @@ def _relative_multiples(ticker: str, peer_tickers: Optional[list] = None) -> dic
         }
         fcf = _n(info.get("freeCashflow"))
         mcap = _n(info.get("marketCap"))
-        if fcf and mcap and mcap > 0:
+        if fcf and mcap and mcap > 0 and not _currency_mismatch(info):
             company["fcf_yield"] = round(fcf / mcap * 100.0, 2)
         return {
             "available": True,
@@ -194,7 +194,25 @@ def _relative_multiples(ticker: str, peer_tickers: Optional[list] = None) -> dic
 # ---------------------------------------------------------------------------
 # Benjamin Graham value checks (sanity range, not a buy signal)
 # ---------------------------------------------------------------------------
-def graham_value(ticker: str, info: Optional[dict] = None) -> dict:
+def _currency_mismatch(info: dict) -> bool:
+    """True when statements and share price use different currencies (ADRs, some IDX miners)."""
+    fin, px = info.get("financialCurrency"), info.get("currency")
+    return bool(fin and px and fin != px)
+
+
+def _long_run_growth(revenue: dict, floor: float) -> tuple:
+    """(growth, note): yearly growth across all annual revenue, kept within floor..15%.
+    Yahoo's earningsGrowth is one quarter against a year ago, so it is not used as a long-run rate."""
+    years = sorted(revenue)
+    if len(years) < 2 or revenue[years[0]] <= 0 or revenue[years[-1]] <= 0:
+        return 0.05, "No multi-year revenue history; growth assumed 5%."
+    raw = (revenue[years[-1]] / revenue[years[0]]) ** (1 / (len(years) - 1)) - 1
+    g = max(floor, min(0.15, raw))
+    return g, (f"Growth = yearly revenue growth over {len(years) - 1} years ({raw:.1%}"
+               + (f", limited to {g:.0%})." if g != raw else ")."))
+
+
+def graham_value(ticker: str, info: Optional[dict] = None, annual: Optional[dict] = None) -> dict:
     """Graham's revised growth formula V = EPS x (8.5 + 2g) x 4.4 / Y and the
     Graham Number sqrt(22.5 x EPS x BVPS), with the cases where they mislead flagged."""
     from .config import GRAHAM_BOND_YIELD_ID, GRAHAM_BOND_YIELD_US
@@ -208,23 +226,19 @@ def graham_value(ticker: str, info: Optional[dict] = None) -> dict:
     eps = _n(info.get("trailingEps"))
     bvps = _n(info.get("bookValue"))
     price = _n(info.get("currentPrice") or info.get("regularMarketPrice"))
-    fin_ccy, px_ccy = info.get("financialCurrency"), info.get("currency")
-    if fin_ccy and px_ccy and fin_ccy != px_ccy:
+    if _currency_mismatch(info):
         return {"available": False, "notes": [
-            f"Earnings are reported in {fin_ccy} but the price is in {px_ccy} (e.g. an ADR); "
+            f"Earnings are reported in {info['financialCurrency']} but the price is in {info['currency']} (e.g. an ADR); "
             "Graham values would be in the wrong currency."]}
     if eps is None or eps <= 0:
         return {"available": False, "notes": [
             "Graham needs positive earnings; this company has a loss or no EPS data."]}
 
-    notes = []
-    raw_g = _n(info.get("earningsGrowth"))
+    annual = _annual_cash_series(ticker) if annual is None else annual
     # Graham used expected long-run growth and warned against high rates; cap at 0–15%.
-    g = max(0.0, min(15.0, (raw_g or 0.05) * 100))
-    if raw_g is None:
-        notes.append("No growth estimate from the provider; assumed 5%.")
-    elif raw_g * 100 > 15:
-        notes.append(f"Provider growth {raw_g:.0%} capped at 15%: Graham's formula overvalues fast growers.")
+    g, growth_note = _long_run_growth(annual["revenue"], floor=0.0)
+    g *= 100
+    notes = [growth_note]
     y = GRAHAM_BOND_YIELD_ID if str(ticker).upper().endswith(".JK") else GRAHAM_BOND_YIELD_US
     value = eps * (8.5 + 2 * g) * 4.4 / y
     number = math.sqrt(22.5 * eps * bvps) if bvps and bvps > 0 else None
@@ -251,98 +265,97 @@ def graham_value(ticker: str, info: Optional[dict] = None) -> dict:
 # ---------------------------------------------------------------------------
 # Transparent DCF (sanity range, not a bank model)
 # ---------------------------------------------------------------------------
-def simple_dcf(
-    ticker: str,
-    *,
-    fcf: Optional[float] = None,
-    shares: Optional[float] = None,
-    growth_years: int = 5,
-    growth_rate: Optional[float] = None,
-    terminal_growth: float = 0.025,
-    wacc: Optional[float] = None,
-    net_debt: Optional[float] = None,
-) -> dict:
-    """Two-stage FCF DCF with explicit assumptions and a sensitivity band."""
-    notes = []
+def _annual_cash_series(ticker: str) -> dict:
+    """Annual statement rows the DCF and Graham value need, each as {period: value}; empty when Yahoo has none."""
+    import yfinance as yf
+    from .financials_dig import _col_series
+    t = yf.Ticker(ticker)
+    out = {"fcf": {}, "sbc": {}, "revenue": {}}
     try:
-        import yfinance as yf
-        info = yf.Ticker(ticker).info or {}
-    except Exception as e:
-        return {"available": False, "error": str(e), "notes": [str(e)]}
+        out["fcf"] = _col_series(t.cashflow, ["Free Cash Flow"])
+        out["sbc"] = _col_series(t.cashflow, ["Stock Based Compensation"])
+        out["revenue"] = _col_series(t.income_stmt, ["Total Revenue", "Operating Revenue"])
+    except Exception:
+        pass  # the callers report the gap to the user
+    return {k: {p: v for p, v in d.items() if v is not None} for k, d in out.items()}
 
-    fcf = _n(fcf) or _n(info.get("freeCashflow"))
-    shares = _n(shares) or _n(info.get("sharesOutstanding"))
+
+def simple_dcf(ticker: str, info: Optional[dict] = None, annual: Optional[dict] = None) -> dict:
+    """
+    Five-year DCF on approximate owner earnings, with a sensitivity band.
+
+    Free cash flow here is after interest, so it already belongs to shareholders: it is
+    discounted at the cost of equity and net debt is NOT subtracted again.
+    """
+    from .config import GRAHAM_BOND_YIELD_ID
+    if info is None:
+        try:
+            import yfinance as yf
+            info = yf.Ticker(ticker).info or {}
+        except Exception as e:
+            return {"available": False, "notes": [str(e)]}
+
+    if _currency_mismatch(info):
+        return {"available": False, "notes": [
+            f"Cash flow is reported in {info['financialCurrency']} but the price is in {info['currency']} "
+            "(e.g. an ADR); a DCF would be in the wrong currency."]}
+    if "financial" in (info.get("sector") or "").lower():
+        return {"available": False, "notes": [
+            "Not shown for banks and insurers: their cash flow includes customer deposits and loans."]}
+
+    annual = _annual_cash_series(ticker) if annual is None else annual
+    fcf, sbc, revenue = annual["fcf"], annual["sbc"], annual["revenue"]
+    shares = _n(info.get("sharesOutstanding"))
     price = _n(info.get("currentPrice") or info.get("regularMarketPrice"))
-    debt = _n(info.get("totalDebt")) or 0.0
-    cash = _n(info.get("totalCash")) or 0.0
-    if net_debt is None:
-        net_debt = debt - cash
+    if not fcf or not shares or shares <= 0:
+        return {"available": False, "notes": ["Needs an annual cash flow statement and shares outstanding."]}
+    year = max(fcf)
+    owner_earnings = fcf[year] - sbc.get(year, 0.0)
+    if owner_earnings <= 0:
+        return {"available": False, "notes": [f"Needs positive owner earnings; fiscal year {year} was negative."]}
 
-    if growth_rate is None:
-        growth_rate = _n(info.get("earningsGrowth")) or _n(info.get("revenueGrowth")) or 0.06
-        # Clamp absurd growth prints
-        growth_rate = max(-0.05, min(0.25, growth_rate))
-        notes.append(f"Growth defaulted from provider fields / 6% floor-cap → {growth_rate:.1%}.")
-    if wacc is None:
-        beta = _n(info.get("beta")) or 1.0
-        # Rough CAPM-ish WACC: rf 4% + beta * 5% ERP, debt ignored for simplicity
-        wacc = 0.04 + beta * 0.05
-        wacc = max(0.06, min(0.14, wacc))
-        notes.append(f"WACC approximated from beta ({beta:.2f}) → {wacc:.1%} (not company-specific CoD).")
+    notes = [f"Owner earnings (fiscal year {year}) = operating cash flow - capex - stock pay. All capex is "
+             "deducted, so heavy investment for growth lowers this value."]
+    debt_years = ((_n(info.get("totalDebt")) or 0.0) - (_n(info.get("totalCash")) or 0.0)) / owner_earnings
+    if debt_years > 5:
+        notes.insert(0, f"Caution: net debt is {debt_years:.0f} years of owner earnings. Repaying it is not "
+                        "modelled, so this value is probably too high.")
+    g, growth_note = _long_run_growth(revenue, floor=-0.05)
+    notes.append(growth_note)
 
-    if not fcf or fcf <= 0 or not shares or shares <= 0:
-        return {
-            "available": False,
-            "notes": notes + ["Need positive free cash flow and shares outstanding for DCF."],
-            "assumptions": {
-                "growth_rate": growth_rate,
-                "terminal_growth": terminal_growth,
-                "wacc": wacc,
-            },
-        }
+    rf = GRAHAM_BOND_YIELD_ID / 100 if str(ticker).upper().endswith(".JK") else 0.04
+    beta = _n(info.get("beta")) or 1.0
+    r = max(rf + 0.02, min(rf + 0.10, rf + beta * 0.05))
+    notes.append(f"Discount rate = {rf:.1%} bond yield + beta {beta:.2f} x 5%, kept within "
+                 f"{rf + 0.02:.1%}-{rf + 0.10:.1%}.")
+    tg = 0.025
 
-    if terminal_growth >= wacc:
-        terminal_growth = max(0.0, wacc - 0.01)
-        notes.append("Terminal growth capped below WACC.")
-
-    def _value(g, w, tg):
-        pv = 0.0
-        cf = fcf
-        for yr in range(1, growth_years + 1):
+    def _value(g, r, tg):
+        pv, cf = 0.0, owner_earnings
+        for yr in range(1, 6):
             cf *= 1.0 + g
-            pv += cf / ((1.0 + w) ** yr)
-        terminal_cf = cf * (1.0 + tg)
-        terminal_val = terminal_cf / (w - tg)
-        pv += terminal_val / ((1.0 + w) ** growth_years)
-        equity = pv - (net_debt or 0.0)
-        return equity / shares
+            pv += cf / (1.0 + r) ** yr
+        return (pv + cf * (1.0 + tg) / (r - tg) / (1.0 + r) ** 5) / shares
 
-    base = _value(growth_rate, wacc, terminal_growth)
-    low = _value(max(-0.02, growth_rate - 0.03), wacc + 0.015, max(0.0, terminal_growth - 0.005))
-    high = _value(min(0.28, growth_rate + 0.03), max(0.055, wacc - 0.01), min(wacc - 0.005, terminal_growth + 0.005))
-
-    upside = _pct(base, price) if price else None
+    base = _value(g, r, tg)
+    low = _value(g - 0.03, r + 0.015, tg - 0.005)
+    high = _value(g + 0.03, r - 0.01, tg + 0.005)
+    upside = _pct(base, price)
     return {
         "available": True,
-        "per_share": {
-            "base": round(base, 2),
-            "low": round(min(low, high), 2),
-            "high": round(max(low, high), 2),
-        },
+        "per_share": {"base": round(base, 2), "low": round(low, 2), "high": round(high, 2)},
+        "margin_of_safety_price": round(base * 2 / 3, 2),
         "current_price": price,
         "upside_vs_price_pct": None if upside is None else round(upside, 1),
         "assumptions": {
-            "fcf": fcf,
+            "owner_earnings": owner_earnings,
             "shares": shares,
-            "net_debt": net_debt,
-            "growth_years": growth_years,
-            "growth_rate": round(growth_rate, 4),
-            "terminal_growth": round(terminal_growth, 4),
-            "wacc": round(wacc, 4),
+            "growth_rate": round(g, 4),
+            "terminal_growth": tg,
+            "discount_rate": round(r, 4),
         },
         "notes": notes + [
-            "DCF is a transparent sanity range, not a bank-grade intrinsic value. "
-            "Small changes in WACC/growth move results a lot."
+            "A rough sanity range, not a precise value: small changes in growth or discount rate move it a lot."
         ],
     }
 
@@ -471,8 +484,9 @@ def build_fundamental_insight(
 
     earnings = _earnings_revision_block(ticker)
     relative = _relative_multiples(ticker, peers)
-    dcf = simple_dcf(ticker)
-    graham = graham_value(ticker)
+    annual = _annual_cash_series(ticker)
+    dcf = simple_dcf(ticker, annual=annual)
+    graham = graham_value(ticker, annual=annual)
     sentiment = sentiment_block(ticker)
     macro = macro_snapshot() if include_macro else {"available": False, "rows": {}, "notes": []}
 

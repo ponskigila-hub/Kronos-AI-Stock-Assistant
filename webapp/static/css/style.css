@@ -1117,10 +1117,10 @@ textarea:focus { border-color: var(--gold-dim); }
   font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em;
   padding: 3px 8px; border-radius: 4px; white-space: nowrap;
 }
-.signal-strong-candidate { background: rgba(14, 124, 86, 0.18); color: var(--teal); }
-.signal-candidate { background: rgba(14, 124, 86, 0.10); color: var(--teal); }
+.signal-strong-chart { background: rgba(14, 124, 86, 0.18); color: var(--teal); }
+.signal-good-chart, .signal-candidate { background: rgba(14, 124, 86, 0.10); color: var(--teal); }
 .signal-neutral { background: var(--ink-3); color: var(--bone-dim); }
-.signal-weak-candidate { background: rgba(192, 57, 43, 0.10); color: var(--red); }
+.signal-weak-chart, .signal-weak-candidate { background: rgba(192, 57, 43, 0.10); color: var(--red); }
 .signal-high-risk { background: rgba(192, 57, 43, 0.18); color: var(--red); }
 
 .screener-detail-panel { display: flex; flex-direction: column; gap: 16px; }
@@ -1312,10 +1312,10 @@ textarea:focus { border-color: var(--gold-dim); }
 /* Reuses the same signal-* palette as the results table's signal-badge
    (see above) so a ticker's color coding means the same thing everywhere
    in the screener, not just in the results table. */
-.ticker-chip.signal-strong-candidate { border-color: var(--teal); background: rgba(14, 124, 86, 0.12); color: var(--teal); }
-.ticker-chip.signal-candidate { border-color: var(--teal); background: rgba(14, 124, 86, 0.06); color: var(--teal); }
+.ticker-chip.signal-strong-chart { border-color: var(--teal); background: rgba(14, 124, 86, 0.12); color: var(--teal); }
+.ticker-chip.signal-good-chart { border-color: var(--teal); background: rgba(14, 124, 86, 0.06); color: var(--teal); }
 .ticker-chip.signal-neutral { border-color: var(--line); background: var(--ink-3); color: var(--bone-dim); }
-.ticker-chip.signal-weak-candidate { border-color: var(--red); background: rgba(192, 57, 43, 0.06); color: var(--red); }
+.ticker-chip.signal-weak-chart { border-color: var(--red); background: rgba(192, 57, 43, 0.06); color: var(--red); }
 .ticker-chip.signal-high-risk { border-color: var(--red); background: rgba(192, 57, 43, 0.12); color: var(--red); }
 
 /* ------------------------------------------------------ ticker chart popup

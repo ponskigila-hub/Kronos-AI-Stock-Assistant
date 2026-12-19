@@ -16,6 +16,14 @@
   </ul>
 </div>
 
+<div class="tip-banner tip-banner-warn">
+  <div class="tip-banner-body">
+    <strong>Important:</strong> the score describes how a stock's chart looks today. It does not predict returns:
+    in our 2017–2026 test of 227 US stocks, high-scoring stocks did no better over the next month than low-scoring ones.
+    Use it to narrow a list, not to decide what to buy.
+  </div>
+</div>
+
 {% if run_history %}
 <details class="card history-panel" id="screenHistoryPanel" {{ 'open' if not result }}>
   <summary class="card-title-row" style="cursor:pointer; list-style:none;">
@@ -122,7 +130,7 @@
                  value="{{ request.form.preselection_count if request.form.preselection_count else config.preselection_count }}">
         </div>
         <div class="field">
-          <label for="final_count">Top candidates to highlight</label>
+          <label for="final_count">Top scores to highlight</label>
           <input type="number" id="final_count" name="final_count" min="3" max="50"
                  value="{{ request.form.final_count if request.form.final_count else config.final_count }}">
         </div>
@@ -171,7 +179,7 @@
 
 <div class="card" style="margin-top:8px;">
   <div class="card-title-row">
-    <div class="card-title" style="margin:0;">Top candidates</div>
+    <div class="card-title" style="margin:0;">Highest scores</div>
     <div style="display:flex; gap:10px;">
       <input type="text" id="resultSearch" placeholder="Filter by ticker…" class="table-search">
       <button type="button" class="btn btn-ghost btn-small" id="exportCsvBtn">Export CSV</button>
@@ -192,7 +200,7 @@
           <th data-sort="liquidity">Liquidity</th>
           <th data-sort="risk">Risk</th>
           <th data-sort="kronos">Kronos Exp. Return</th>
-          <th data-sort="signal">Signal</th>
+          <th data-sort="signal">Chart</th>
         </tr>
       </thead>
       <tbody id="screenerTableBody"></tbody>
