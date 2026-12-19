@@ -83,9 +83,10 @@ def _band_half(hist_closes, last_close, n, lam=0.94, calib_h=14):
 
     Volatility = 50/50 blend of EWMA (RiskMetrics, lambda 0.94: reacts to recent shocks) and
     the long-run std (vol mean-reverts over weeks). Then a conformal factor rescales it so
-    ~80% of past `calib_h`-day outcomes would have landed inside. Price-only test, Dec 2026,
-    16 US/IDX/crypto tickers x 4,288 origins: 79.9% coverage, 83% / 82% in high / low vol,
-    7% narrower than the old static 400-day std (84% overall, 78% / 91%).
+    ~80% of past `calib_h`-day outcomes would have landed inside. Holdout, Dec 2026, centre =
+    last close, 18 tickers not used in the design, 5,724 origins, 14 days: 79.5% coverage
+    (88 / 79 / 76% in high / normal / low vol) vs 83.6% (77 / 82 / 90%) for the old static std.
+    Interval score is a tie (26.6 vs 26.5): better calibrated, not sharper for free.
     """
     c = np.asarray(hist_closes, float)
     r = np.diff(np.log(np.clip(c, 1e-12, None)))
