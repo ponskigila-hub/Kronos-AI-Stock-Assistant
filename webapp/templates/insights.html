@@ -177,9 +177,11 @@
       dh += "<div class='ins-kpi'><span>vs price</span><strong class='" +
         ((dc.upside_vs_price_pct || 0) >= 0 ? "pos" : "neg") + "'>" +
         pct(dc.upside_vs_price_pct) + "</strong></div>";
+      dh += "<div class='ins-kpi'><span>Buy below (2/3 of base)</span><strong>" +
+        num(dc.margin_of_safety_price) + "</strong></div>";
       if (dc.assumptions) {
         dh += "<p class='ins-muted'>g " + pct((dc.assumptions.growth_rate || 0) * 100) +
-          " · WACC " + pct((dc.assumptions.wacc || 0) * 100) +
+          " · discount " + pct((dc.assumptions.discount_rate || 0) * 100) +
           " · terminal " + pct((dc.assumptions.terminal_growth || 0) * 100) + "</p>";
       }
     } else {

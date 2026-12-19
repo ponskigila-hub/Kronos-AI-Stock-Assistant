@@ -132,11 +132,17 @@ def test_news_sentiment_is_logged_once_per_day(tmp_path, monkeypatch):
 
 def test_graham_value_formula_and_guards():
     from assistant.deep_research import graham_value
-    g = graham_value("X", info={"trailingEps": 5.0, "bookValue": 20.0, "earningsGrowth": 0.30,
-                                "currentPrice": 100.0, "currency": "USD", "financialCurrency": "USD"})
+    info = {"trailingEps": 5.0, "bookValue": 20.0, "earningsGrowth": 1.11,
+            "currentPrice": 100.0, "currency": "USD", "financialCurrency": "USD"}
+    growth = lambda **revenue: graham_value("X", info=info, annual={"revenue": revenue})
+    g = growth(y2024=100.0, y2025=130.0)
     # growth capped at 15%: 5 * (8.5 + 30) * 4.4 / 5.0 = 169.4 ; sqrt(22.5*5*20) = 47.43
     assert g["formula_value"] == 169.4 and g["graham_number"] == 47.43
     assert g["assumptions"]["growth_pct"] == 15.0
+    # multi-year revenue growth, not the 111% quarter; shrinking -> 0%, no history -> 5%
+    assert growth(y2023=100.0, y2024=90.0, y2025=121.0)["assumptions"]["growth_pct"] == 10.0
+    assert growth(y2024=100.0, y2025=80.0)["assumptions"]["growth_pct"] == 0.0
+    assert growth()["assumptions"]["growth_pct"] == 5.0
     assert not graham_value("X", info={"trailingEps": -1.0})["available"]
     assert not graham_value("X", info={"trailingEps": 2.0, "currency": "USD", "financialCurrency": "TWD"})["available"]
 
@@ -186,3 +192,41 @@ def test_band_tracks_volatility_and_stays_calibrated():
 
     shock = np.concatenate([calm, calm[-1] * np.exp(np.cumsum(rng.normal(0, 0.04, 15)))])
     assert forecaster._band_half(shock, shock[-1], 14)[-1] / shock[-1] > 1.5 * half[-1] / calm[-1]  # reacts to a vol spike
+
+
+def test_screener_labels_describe_the_chart_and_old_history_is_relabelled(monkeypatch):
+    """The score does not predict returns, so no label may read like a buy recommendation."""
+    from assistant.screener import history, scoring
+    assert [scoring.classify_signal(s, 50) for s in (85, 70, 50, 30)] == \
+        ["Strong chart", "Good chart", "Neutral", "Weak chart"]
+    assert scoring.classify_signal(85, 10) == "High Risk"
+    old = {"u": [{"id": "1", "tickers": [{"ticker": "AAPL", "signal": "Strong Candidate"},
+                                         {"ticker": "KO", "signal": "High Risk"}]}]}
+    monkeypatch.setattr(history.storage, "load_json", lambda p: old)
+    assert [t["signal"] for t in history.get_history("u")[0]["tickers"]] == ["Strong chart", "High Risk"]
+
+
+def test_dcf_inputs():
+    """DCF: no double-counted debt, owner earnings, multi-year growth, currency and bank guards."""
+    from assistant.deep_research import simple_dcf
+    info = {"sharesOutstanding": 100.0, "currentPrice": 10.0, "beta": 1.2, "earningsGrowth": 1.11,
+            "currency": "USD", "financialCurrency": "USD", "sector": "Energy"}
+    annual = {"fcf": {"2024-12-31": 50.0, "2025-12-31": 120.0}, "sbc": {"2025-12-31": 20.0},
+              "revenue": {"2023-12-31": 100.0, "2024-12-31": 90.0, "2025-12-31": 121.0}}
+    d = simple_dcf("X", info=info, annual=annual)
+    assert d["assumptions"]["owner_earnings"] == 100.0  # latest year, minus stock pay
+    assert d["assumptions"]["growth_rate"] == 0.1       # two-year CAGR, not the 111% last-quarter jump
+    assert d["assumptions"]["discount_rate"] == 0.1
+    # g == r == 10%: five payments of 1.00 plus 1.00 * 1.025 / (0.10 - 0.025)
+    assert abs(d["per_share"]["base"] - (5 + 1.025 / 0.075)) < 0.01
+    assert d["per_share"]["low"] < d["per_share"]["base"] < d["per_share"]["high"]
+    assert abs(d["margin_of_safety_price"] - d["per_share"]["base"] * 2 / 3) < 0.01
+    # cash flow is after interest, so debt must not change the value again
+    indebted = simple_dcf("X", info={**info, "totalDebt": 5000.0}, annual=annual)
+    assert indebted["per_share"] == d["per_share"]
+    assert "Caution" in indebted["notes"][0] and "Caution" not in d["notes"][0]
+    idx = simple_dcf("X.JK", info={**info, "beta": 0.02}, annual=annual)  # rupiah bond yield, floored
+    assert abs(idx["assumptions"]["discount_rate"] - 0.088) < 1e-9
+    for bad in ({"financialCurrency": "TWD"}, {"sector": "Financial Services"}):
+        assert not simple_dcf("X", info={**info, **bad}, annual=annual)["available"]
+    assert not simple_dcf("X", info=info, annual={"fcf": {}, "sbc": {}, "revenue": {}})["available"]

@@ -26,8 +26,17 @@ from ..config import SCREENER_HISTORY_PATH, SCREENER_HISTORY_MAX_RUNS
 _lock = threading.Lock()
 
 
+# Runs saved before Dec 2026 carry labels that read like buy advice.
+_RENAMED = {"Strong Candidate": "Strong chart", "Candidate": "Good chart", "Weak Candidate": "Weak chart"}
+
+
 def _load():
-    return storage.load_json(SCREENER_HISTORY_PATH)
+    data = storage.load_json(SCREENER_HISTORY_PATH)
+    for runs in data.values():
+        for run in runs:
+            for row in run.get("tickers", []):
+                row["signal"] = _RENAMED.get(row.get("signal"), row.get("signal"))
+    return data
 
 
 def _save(data):

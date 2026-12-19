@@ -11,6 +11,11 @@ kronos category -- there's no separate "technical" bucket layered on top,
 since trend + momentum + volatility already cover that ground and adding
 a fourth would double-count the same handful of correlated price moves
 (see the project brief's own warning about this).
+
+The weights are hand-picked and the score does not predict returns: Dec 2026
+test, 227 US stocks, 119 monthly screens 2017-2026, rank correlation with the
+next 21-day return -0.003 (t = -0.2). Don't tune weights on today's index
+members: survivorship bias makes volatile past winners look predictive.
 """
 import numpy as np
 
@@ -227,13 +232,14 @@ def composite_score(category_scores, weights=None, reliability=None):
 def classify_signal(overall_score, risk_score):
     """Non-binary signal per the project brief (#20) -- never a bare
     BUY/SELL. `risk_score` can push an otherwise-strong setup into
-    "High Risk" instead of "Strong Candidate"."""
+    "High Risk" instead of "Strong chart". Labels describe the chart, not
+    whether to buy: the score showed no power to predict returns."""
     if risk_score is not None and risk_score < 20 and overall_score >= 60:
         return "High Risk"
     if overall_score >= 80:
-        return "Strong Candidate"
+        return "Strong chart"
     if overall_score >= 65:
-        return "Candidate"
+        return "Good chart"
     if overall_score >= 45:
         return "Neutral"
-    return "Weak Candidate"
+    return "Weak chart"

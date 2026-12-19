@@ -181,9 +181,10 @@ StockAssistant.handle_message()
 Universe → concurrent download (cached) → metrics → filters → weighted score → Top-N
          → (optional) Kronos forecast re-rank → final ranking + reasons
 ```
-- Metrics include momentum, volatility, volume, relative strength, fundamental screens, etc.
+- Metrics are price and volume only: trend, momentum, volatility, liquidity, risk, relative strength.
 - Presets + fully custom filters/weights.
 - Designed to be free of look-ahead bias within a single screen (all computed as-of latest bar).
+- **The score does not predict returns** (tested December 2026 without the Kronos stage: 227 current US large caps, 119 monthly screens, 2017–2026). Rank correlation between score and next-month return was −0.003 (t = −0.2). The top fifth returned 1.39% a month and the bottom fifth 1.46%. None of the six presets beat the universe average significantly, and 3-month results agree. The test can rule out a strong edge, not a very small one. It uses today's index members (survivorship bias) and ignores dividends and costs. Treat the score as a description of the chart, useful for narrowing a list.
 
 ### 7. Backtesting
 - Walk-forward validation (rolling train / test windows).
@@ -196,8 +197,8 @@ Universe → concurrent download (cached) → metrics → filters → weighted s
 
 ### 8. Additional modules
 - **Relative valuation**: peer-group multiples; transparent and offline-testable.
-- **Graham value** (`assistant/deep_research.py`): V = EPS × (8.5 + 2g) × 4.4 / Y, with growth g capped at 0–15% and Y the AAA-grade bond yield (`GRAHAM_BOND_YIELD_US` / `_ID`). Skipped for loss-making companies or when the financial-statement currency differs from the price currency. Least meaningful for banks and fast-growing tech.
-- **Research notes (Dec 2026)**: BlackRock's systematic teams combine many signals into return forecasts and warn about overfitting; Berkshire values businesses from owner earnings (cash a business returns) with a margin of safety; the academic literature finds price direction hard to forecast but volatility forecastable. Kronos follows that: a shrunk, unbiased centre, a calibrated volatility range, plus Graham and DCF valuations. Quantum computing is **not** used: banks' quantum finance work (option pricing, portfolio optimisation) is still at the prototype stage with no practical advantage yet.
+- **Graham value** (`assistant/deep_research.py`): V = EPS × (8.5 + 2g) × 4.4 / Y, with g the yearly revenue growth over the available annual reports (about 3 years), capped at 0–15%, and Y the AAA-grade bond yield (`GRAHAM_BOND_YIELD_US` / `_ID`). Skipped for loss-making companies or when the financial-statement currency differs from the price currency. Least meaningful for banks and fast-growing tech.
+- **Research notes (Dec 2026)**: BlackRock's systematic teams combine many signals into return forecasts and warn about overfitting; Berkshire values businesses from owner earnings (cash a business returns) with a margin of safety; the academic literature finds price direction hard to forecast but volatility forecastable. Kronos applies part of this: a shrunk centre, an EWMA-based calibrated range (not a full GARCH model), a Graham value with a margin of safety, and a DCF on approximate owner earnings (annual operating cash flow − capex − stock pay) with a 2/3 margin of safety. The DCF deducts all capex, because companies do not report how much is maintenance, and its values have not been tested against later returns. The Screener combines several signals, but its weights are hand-picked and showed no predictive power. Quantum computing is **not** used: banks' quantum finance work (option pricing, portfolio optimisation) is still at the prototype stage with no practical advantage yet.
 - **Time Machine** (`assistant/timemachine.py`): a no-model odds check for a long plan. Gaps through the stop fill at the open; a day that touches both levels counts as the stop. The verdict uses the less favourable of the replays and the real history.
 - **Sentiment log**: each day's headline sentiment per ticker is saved to the `news_sentiment` table, so whether sentiment predicts returns can be tested once enough days are collected.
 - **Paper trading simulation**: “buy” at real price today, track P&L against future real prices (complements historical backtests).
@@ -278,7 +279,7 @@ pytest tests/ -q
 - Kronos reads prices and volume only. News, order books and fundamental surprises are **not** in the numerical forecast; they appear as context and in the range width.
 - On CPU it is slow: a forecast takes about 4–9 minutes, an Invest plan up to 10, a full backtest about 45. A CUDA GPU is much faster.
 - No portfolio optimization or risk-factor neutralization — forecasts are raw signals.
-- Screener historical walk-forward evaluation is out of scope of the current module (single-screen is look-ahead-free).
+- The Screener score has no measured ability to predict returns (see *Screener pipeline*). IDX stocks, and the optional Kronos re-rank, were not part of that test.
 - Free-tier data providers (yfinance, free news APIs) have rate limits and occasional gaps.
 - LLM explanations (when enabled) are polishing only; the underlying facts remain rule-based.
 
