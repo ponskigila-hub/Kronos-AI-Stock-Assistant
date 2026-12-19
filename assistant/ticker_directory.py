@@ -14,7 +14,7 @@ TICKER_DIRECTORY = [
     ("NFLX", "Netflix Inc."), ("DIS", "Walt Disney Co."), ("BA", "Boeing Co."),
     ("JPM", "JPMorgan Chase & Co."), ("BAC", "Bank of America Corp."), ("WFC", "Wells Fargo & Co."),
     ("GS", "Goldman Sachs Group"), ("V", "Visa Inc."), ("MA", "Mastercard Inc."),
-    ("PYPL", "PayPal Holdings"), ("SQ", "Block Inc."), ("COIN", "Coinbase Global"),
+    ("PYPL", "PayPal Holdings"), ("XYZ", "Block Inc."), ("COIN", "Coinbase Global"),
     ("KO", "Coca-Cola Co."), ("PEP", "PepsiCo Inc."), ("MCD", "McDonald's Corp."),
     ("SBUX", "Starbucks Corp."), ("NKE", "Nike Inc."), ("WMT", "Walmart Inc."),
     ("TGT", "Target Corp."), ("COST", "Costco Wholesale"), ("HD", "Home Depot Inc."),
@@ -41,6 +41,11 @@ TICKER_DIRECTORY = [
     ("DOGE-USD", "Dogecoin"), ("XRP-USD", "XRP"), ("BNB-USD", "BNB"),
     ("^GSPC", "S&P 500 Index"), ("^IXIC", "NASDAQ Composite"), ("^DJI", "Dow Jones Industrial"),
     ("^VIX", "CBOE Volatility Index"),
+    ("BBCA.JK", "Bank Central Asia"), ("BBRI.JK", "Bank Rakyat Indonesia"), ("BMRI.JK", "Bank Mandiri"),
+    ("BBNI.JK", "Bank Negara Indonesia"), ("TLKM.JK", "Telkom Indonesia"), ("ASII.JK", "Astra International"),
+    ("UNVR.JK", "Unilever Indonesia"), ("ICBP.JK", "Indofood CBP"), ("INDF.JK", "Indofood Sukses Makmur"),
+    ("ANTM.JK", "Aneka Tambang"), ("ADRO.JK", "Alamtri Resources Indonesia"), ("GOTO.JK", "GoTo Gojek Tokopedia"),
+    ("KLBF.JK", "Kalbe Farma"), ("AMRT.JK", "Sumber Alfaria Trijaya"), ("^JKSE", "IDX Composite (IHSG)"),
 ]
 
 

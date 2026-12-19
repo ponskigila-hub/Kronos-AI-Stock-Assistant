@@ -88,9 +88,11 @@ def extract_tickers(text, max_tickers=5):
 
     # 1. alias matching (longest alias first so "s&p 500" beats "s&p")
     for alias in sorted(COMPANY_ALIASES, key=len, reverse=True):
-        if alias in lowered and COMPANY_ALIASES[alias] not in found:
+        # Whole words only: "down" is not the Dow, "golden" is not gold.
+        pattern = rf"(?<!\w){re.escape(alias)}(?!\w)"
+        if COMPANY_ALIASES[alias] not in found and re.search(pattern, lowered):
             found.append(COMPANY_ALIASES[alias])
-            lowered = lowered.replace(alias, " ")
+            lowered = re.sub(pattern, " ", lowered)
 
     if len(found) >= max_tickers:
         return found[:max_tickers]
@@ -102,6 +104,7 @@ def extract_tickers(text, max_tickers=5):
     # against Yahoo Finance for nothing.
     # Slash terms like P/E, P/B, EV/EBITDA are ratios, never tickers ("P" alone is a real one).
     scan = re.sub(r"\b[A-Za-z]{1,8}/[A-Za-z]{1,8}\b", " ", text)
+    scan = re.sub(r"['\u2019](s|re|ll|ve|d|t|m)\b", " ", scan, flags=re.I)  # "what's" is not ticker S
     tokens = re.findall(r"\b[A-Za-z]{1,6}(?:[\.\-][A-Za-z]{1,4})?\b", scan)
     stopwords = {
         "a", "an", "the", "is", "are", "for", "and", "vs", "compare",
@@ -116,11 +119,13 @@ def extract_tickers(text, max_tickers=5):
         "target", "rating", "ratings", "cap", "when", "does", "eps",
         "fundamentals", "earnings", "analyst", "correlation", "diversify",
         "ratio", "report", "reports", "use", "switch", "app", "work",
-        "works", "how", "the",
+        "works", "how", "the", "i", "rsi", "macd", "sma", "ema", "atr", "vwap", "dcf", "etf",
     }
+    # Common words are real tickers too (OR, RUN, GOOD). When the message has a symbol typed in
+    # capitals, trust only capitals; an all-lowercase message still resolves "forecast nvda".
+    tokens = [t for t in tokens if t.lower() not in stopwords]
+    tokens = [t for t in tokens if t.isupper()] or tokens
     for tok in tokens:
-        if tok.lower() in stopwords:
-            continue
         if not looks_like_ticker(tok):
             continue
         candidate = tok.upper()

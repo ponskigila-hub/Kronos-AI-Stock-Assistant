@@ -61,9 +61,10 @@
 <div class="card sim-ideas-card" id="simIdeasCard">
   <p class="card-title" style="margin-top:0;">Suggested ideas</p>
   <p class="page-desc" style="margin:0 0 12px;">
-    From your watchlist + a small liquid universe. Loaded in the background so this page opens instantly.
+    From your watchlist + a small list of large US stocks. Runs up to 12 forecasts, about a minute each without a GPU, and other forecasts wait meanwhile.
   </p>
-  <div id="simIdeasStatus" class="sim-muted">Loading ideas…</div>
+  <button type="button" class="btn btn-ghost btn-small" id="simIdeasLoad">Find ideas</button>
+  <div id="simIdeasStatus" class="sim-muted" role="status"></div>
   <div class="sim-ideas-grid" id="simIdeasGrid"></div>
 </div>
 
@@ -330,11 +331,13 @@
 
   if (previewBtn) previewBtn.addEventListener("click", runPreview);
 
-  // Load suggested ideas async (does not block page open)
-  (function loadIdeas() {
+  // On request only: each idea is a real forecast, and forecasts run one at a time.
+  document.getElementById("simIdeasLoad").addEventListener("click", function () {
+    var loadBtn = this;
     var status = document.getElementById("simIdeasStatus");
     var grid = document.getElementById("simIdeasGrid");
-    if (!grid) return;
+    loadBtn.disabled = true;
+    status.textContent = "Forecasting… you can keep using the app.";
     fetch("{{ url_for('simulation_ideas') }}")
       .then(function (r) { return r.json(); })
       .then(function (data) {
@@ -370,8 +373,9 @@
       })
       .catch(function () {
         if (status) status.textContent = "Could not load ideas (page still works for manual Preview/Buy).";
-      });
-  })();
+      })
+      .then(function () { loadBtn.disabled = false; });
+  });
 
 
 

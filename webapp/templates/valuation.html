@@ -88,7 +88,7 @@
             <td><strong>{{ m.label }}</strong></td>
             {% set tickers = [result.ticker] + result.peer_tickers %}
             {% for tk in tickers %}
-              {% set v = m.values.get(tk) %}
+              {% set v = m['values'].get(tk) %}
               <td class="{% if tk == result.ticker %}comp-target{% endif %}">
                 {% if v is none %}—{% elif m.key in ['revenue_growth','earnings_growth'] %}{{ "%+.1f%%"|format(v) }}{% elif m.key in ['gross_margin','operating_margin','profit_margin','roe','peer_set_cap_share_pct'] %}{{ "%.1f%%"|format(v) }}{% elif m.key == 'market_cap' %}{{ "%.2f"|format(v / 1e9) if v >= 1e9 else "%.2f"|format(v / 1e6) }}{{ "B" if v >= 1e9 else "M" }}{% else %}{{ "%.1f"|format(v) }}{% endif %}
               </td>

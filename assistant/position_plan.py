@@ -436,16 +436,16 @@ def build_position_plan(
                     conf_scale = max(0.5, 1.0 - (u - 15.0) / 30.0)
             except (TypeError, ValueError):
                 conf_scale = 1.0
-    shares = int((risk_dollars * conf_scale) // risk_per_share)
+    shares = min(int((risk_dollars * conf_scale) // risk_per_share), int(float(equity) // ideal))
     size = {
         "shares": shares,
         "cost_at_ideal": _round_px(shares * ideal),
-        "risk_dollars": _round_px(risk_dollars * conf_scale),
+        "risk_dollars": _round_px(min(risk_dollars * conf_scale, shares * risk_per_share)),
         "risk_pct": risk_pct,
         "equity": equity,
         "uncertainty_pct": None if uncertainty_pct is None else round(float(uncertainty_pct), 4),
         "confidence_scale": round(float(conf_scale), 4),
-        "note": "Size so a stop-out ≈ your risk %. Cut when forecast band is wide. Not a recommendation to buy.",
+        "note": "Size so a stop-out ≈ your risk %, never more than the account can buy. Cut when forecast band is wide. Not a recommendation to buy.",
     }
 
     # Actionable summary lines

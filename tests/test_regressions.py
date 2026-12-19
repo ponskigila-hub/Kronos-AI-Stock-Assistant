@@ -230,3 +230,47 @@ def test_dcf_inputs():
     for bad in ({"financialCurrency": "TWD"}, {"sector": "Financial Services"}):
         assert not simple_dcf("X", info={**info, **bad}, annual=annual)["available"]
     assert not simple_dcf("X", info=info, annual={"fcf": {}, "sbc": {}, "revenue": {}})["available"]
+
+
+def test_valuation_result_page_renders(monkeypatch):
+    """m.values in Jinja is dict.values, so every finished valuation returned a 500 page."""
+    from webapp import app as webapp
+    result = {"ticker": "AAA", "peer_tickers": ["BBB"], "warnings": [], "edges": [], "threats": [],
+              "table": [{"key": "pe", "label": "P/E", "values": {"AAA": 12.34, "BBB": None}}],
+              "relative_valuation": None}
+    monkeypatch.setattr(webapp._valuation_jobs, "get_result", lambda job_id: result)
+    page = webapp.app.test_client().get("/valuation/result/x")
+    assert page.status_code == 200 and "12.3" in page.get_data(as_text=True)
+
+
+def test_chat_does_not_read_ordinary_words_as_tickers(monkeypatch):
+    from assistant import ticker_utils
+    monkeypatch.setattr(ticker_utils, "validate_ticker", lambda s, use_cache=True: (True, s.upper()))
+    extract = ticker_utils.extract_tickers
+    assert "^DJI" not in extract("why is it going down")
+    assert extract("which is better, NVDA or CSCO?") == ["NVDA", "CSCO"]
+    assert extract("what's the latest news for AMZN") == ["AMZN"]
+    assert extract("forecast csco") == ["CSCO"]
+
+
+def test_news_falls_back_to_yahoo_search(monkeypatch):
+    import yfinance as yf
+    from assistant import news
+
+    class Down:
+        def __init__(self, ticker): pass
+        @property
+        def news(self): raise RuntimeError("Yahoo news feed is down")
+
+    class Search:
+        def __init__(self, *a, **k):
+            self.news = [{"title": "Tagged", "relatedTickers": ["KO"]}, {"title": "Unrelated", "relatedTickers": ["PEP"]}]
+    monkeypatch.setattr(yf, "Ticker", Down)
+    monkeypatch.setattr(yf, "Search", Search)
+    assert [i["title"] for i in news._from_yfinance("KO")] == ["Tagged"]
+
+
+def test_position_size_never_exceeds_the_account():
+    tight = service.suggest_size(10000, 1, entry=100, stop=99.7)  # uncapped: 333 shares, $33,300
+    assert tight["shares"] == 100 and tight["risk_dollars"] == 30.0
+    assert service.suggest_size(10000, 1, entry=100, stop=98)["shares"] == 50

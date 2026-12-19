@@ -266,6 +266,62 @@ See `DEPLOYMENT.md` for Heroku / Docker / reverse-proxy notes and bot setup.
 
 ---
 
+## Evaluation
+
+Measured 19 December 2026 on live Yahoo Finance data, on a 12-thread CPU without a GPU.
+**The software works and its calculations are correct, but no feature was shown to predict which way a price will go.**
+Use Kronos to organise research and see a realistic price range, not as a source of buy signals.
+
+### Does it predict anything?
+
+| Feature | Test | Result | Verdict |
+|---|---|---|---|
+| **Forecast, centre line** | 64 forecasts, 8 tickers, 14 days | 5.8% average error; "price stays the same" also 5.8% | No better than no change |
+| **Forecast, range** | 5,724 windows, 18 tickers not used for tuning, 14 days | 79.5% of real prices inside (target 80%) | ✅ Well calibrated |
+| **Screener score** | 227 US stocks, 119 monthly screens, 2017–2026 | Rank correlation with next-month return −0.003 (t = −0.2) | No predictive power |
+| **Invest plan odds, percentages** | 2,160 past plans per target, 40 US/IDX tickers, 42 days | 1R target: 47.2% predicted, 44.7% happened. 2R: 25.8% vs 23.9% | ✅ Close; about 2 points optimistic, and too optimistic for its highest odds |
+| **Invest plan odds, verdict** | Same plans | "Past moves favour this plan" averaged +0.07R (1R) and 0.00R (2R); all other plans +0.11R and +0.16R | No benefit from the label |
+| **Day trade breakout** (15-min range, stop at range low, 2R target) | 1,125 trades, 35 US stocks, 58 sessions, before costs | +0.03R per trade, −0.01% return, 51% winners (t = −1.1 by day) | No edge |
+| **Day trade scanner**, 5 patterns | 40 tickers, about 105,000 stock-days, next 5 days vs the average | Differences from −0.16% to +0.25%; no pattern reliably positive | No edge |
+| **News sentiment** | 169 real headlines labelled by hand | 57% correct (always "neutral" would score 51%); finds 29% of positive and 27% of negative headlines | Weak: misses most tone |
+| **DCF / Graham value** | Dow 30 + 14 IDX stocks | DCF available for 31 of 44, Graham for 43. Only 22% (US) and 12% (IDX) of DCF values are within 25% of the price | Wide sanity range; not tested against returns |
+
+### Does it work?
+
+| Feature | Live checks passed | Typical time |
+|---|---|---|
+| Pages, ticker search, legal, delete my data | 25/25 | under 0.1 s |
+| Stock (10 tickers: US, IDX, crypto) | 50/50 | 0.5 s |
+| News | 10/10 responses, but **no headlines for either IDX stock** | 0.8 s |
+| Fundamentals | 18/18 | 1 s |
+| Valuation | 4/4 | 1.6 s |
+| Screener (Dow 30, 3 presets) | 3/3, plus 1/1 with Kronos re-rank | 1.2 s; 67 s with Kronos |
+| Watchlist, notes, correlation, export/import | 11/11 | under 0.1 s (prices up to 2 s) |
+| Research desk | 18/18 | 0.4 s; 33–50 s when it needs a forecast |
+| Chat | 11/11 | 1 s; 39 s for a forecast |
+| Forecast | 2/2 | 45 s |
+| Invest plan | 1/1 | 68 s |
+| Demo trade (preview, buy, sell) | 3/3 | 49 s for the preview |
+| Backtest (5 windows) | 1/1 | 6.6 min |
+| Day trade | 8/9: the live breakout scan could not run on a Saturday | 0.2 s |
+
+**Chat understanding:** 25/25 intents and 24/25 tickers on new English sentences. An earlier, harder set scored 41/47 intents.
+**Indonesian is mostly not understood: 3/15 intents.**
+
+**Calculations:** RSI, MACD, ATR, moving averages and Bollinger bands match separately written textbook formulas on 10 tickers;
+the correlation matrix matches a separate calculation.
+
+### Limits of this evaluation
+
+- The stock lists are today's large companies (survivorship bias), so historical average returns look better than they were.
+- Headline and chat labels were written by one labeller (Claude), before looking at the app's word lists. Another person may disagree on some.
+- Breakout results cover only about three months, because free 5-minute data goes back 60 days.
+- The forecast centre was measured on 64 forecasts, before the range update. The range was measured without news or earnings widening.
+- Not tested: Discord and WhatsApp bots, the 8-path forecast, CSV upload, the Demo trade "Find ideas" button, GPU speed and many users at once.
+- The evaluation scripts are not in this repository. Use **Backtest** or `run_backtest.py` to repeat the forecast check on any ticker.
+
+---
+
 ## Testing
 
 ```bash
@@ -277,7 +333,7 @@ pytest tests/ -q
 ## Known limitations
 
 - Kronos reads prices and volume only. News, order books and fundamental surprises are **not** in the numerical forecast; they appear as context and in the range width.
-- On CPU it is slow: a forecast takes about 4–9 minutes, an Invest plan up to 10, a full backtest about 45. A CUDA GPU is much faster.
+- On CPU it is slow: about 45 seconds for a forecast and 7 minutes for a 5-window backtest on a 12-thread CPU, and several times longer on slower machines. A CUDA GPU is much faster.
 - No portfolio optimization or risk-factor neutralization — forecasts are raw signals.
 - The Screener score has no measured ability to predict returns (see *Screener pipeline*). IDX stocks, and the optional Kronos re-rank, were not part of that test.
 - Free-tier data providers (yfinance, free news APIs) have rate limits and occasional gaps.

@@ -24,7 +24,7 @@ DEFAULT_SCAN_UNIVERSE = [
     "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AMD", "NFLX", "AVGO",
     "JPM", "BAC", "XOM", "CVX", "UNH", "LLY", "V", "MA", "COST", "WMT",
     "CRM", "ORCL", "ADBE", "INTC", "QCOM", "MU", "AMAT", "NOW", "SNOW", "PLTR",
-    "COIN", "SQ", "SHOP", "UBER", "ABNB", "DIS", "BA", "CAT", "GS", "SPY",
+    "COIN", "XYZ", "SHOP", "UBER", "ABNB", "DIS", "BA", "CAT", "GS", "SPY",
 ]
 
 
@@ -348,6 +348,11 @@ def suggest_size(
         raise DayTradeError("Stop is too close to entry.")
     risk_dollars = account_equity * (risk_pct / 100.0)
     shares = int(risk_dollars // risk_per_share)
+    affordable = int(account_equity // entry)
+    capped = shares > affordable  # a tight stop can ask for several times the account
+    if capped:
+        shares = affordable
+        risk_dollars = shares * risk_per_share
     cost = shares * entry
     return {
         "shares": shares,
@@ -357,7 +362,8 @@ def suggest_size(
         "risk_pct": risk_pct,
         "entry": entry,
         "stop": stop,
-        "note": "Risk-based size only. Does not place an order.",
+        "note": ("Limited to what the account can buy without borrowing. " if capped else "Risk-based size only. ")
+                + "Does not place an order.",
     }
 
 
