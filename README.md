@@ -24,7 +24,7 @@ The core forecasting engine is the open-source Kronos model. This project wraps 
 >
 > The old settings mostly pulled the price back toward its 400-day average. The current forecast is no
 > longer biased and its range is well calibrated, but it is **not more accurate than "no change"**: treat the
-> **range** as the useful output, not the centre line. Run **Backtest** on any ticker to check it yourself.
+> **range** as the useful output, not the centre line. (This table was measured before the range-width update described below.) Run **Backtest** on any ticker to check it yourself.
 
 ---
 
@@ -148,7 +148,7 @@ StockAssistant.handle_message()
 - Autoregressive multi-step prediction of future OHLCV bars.
 - Supports multi-sample generation (temperature / top-p) to produce distribution of paths → confidence bands.
 - Small inference tweaks in this fork: GPU auto-detect (CUDA/MPS), CPU thread limiting, continuity bias correction (anchor first predicted close to last observed close), one inference at a time (the model's rotary cache is shared), and a range floored at a calibrated volatility forecast (see below).
-- **Range width** (`forecaster._band_half`): volatility = 50/50 blend of EWMA (RiskMetrics, λ = 0.94) and the long-run standard deviation, because volatility clusters but mean-reverts over weeks (the idea behind GARCH). A conformal factor then rescales it so ~80% of the last 150 known 14-day outcomes would have landed inside. Tested on 16 US, IDX, crypto and gold tickers (4,288 forecasts): 79.9% coverage (83% in volatile, 82% in calm markets) and 7% narrower than the old fixed 400-day volatility (84%; 78% / 91%).
+- **Range width** (`forecaster._band_half`): volatility = 50/50 blend of EWMA (RiskMetrics, λ = 0.94) and the long-run standard deviation, because volatility clusters but mean-reverts over weeks (the idea behind GARCH). A conformal factor then rescales it so ~80% of the last 150 known 14-day outcomes would have landed inside. Checked on 18 US, IDX, crypto and commodity tickers that were not used to design it (5,724 overlapping 14-day windows, range centred on the last close): 79.5% of real prices landed inside, versus 83.6% with the old fixed 400-day volatility. By market state the new range covers 88% / 79% / 76% (volatile / normal / calm) versus 77% / 82% / 90%, so it errs on the wide side after shocks and slightly narrow in calm markets. On a combined width-and-misses score the two methods tie (26.6 vs 26.5): the gain is calibration, not extra accuracy.
 - Only **completed** daily candles are used: during market hours today's unfinished bar is dropped.
 - News and analyst targets **do not** move the forecast centre by default (`FORECAST_NEWS_NUDGE`, `FORECAST_ANALYST_NUDGE` = 0): neither has been validated, and past news cannot be replayed for a backtest. They still appear as context and can widen the range.
 - Model weights loaded from Hugging Face (`NeoQuasar/Kronos-base` by default; mini/small variants configurable).
