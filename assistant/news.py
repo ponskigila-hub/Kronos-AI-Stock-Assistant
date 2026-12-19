@@ -68,6 +68,12 @@ def _from_yfinance(ticker, limit=8):
         raw = yf.Ticker(ticker).news or []
     except Exception:
         raw = []
+    if not raw:  # the per-ticker feed has outages; Yahoo search still lists tagged stories
+        try:
+            raw = [n for n in yf.Search(ticker, news_count=limit * 2, max_results=1).news or []
+                   if ticker.upper() in (n.get("relatedTickers") or [])]
+        except Exception:
+            raw = []
     for entry in raw[:limit]:
         content = entry.get("content", entry)  # newer yfinance nests under "content"
         title = content.get("title") or entry.get("title") or ""

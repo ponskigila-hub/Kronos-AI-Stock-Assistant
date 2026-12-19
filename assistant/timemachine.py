@@ -112,9 +112,9 @@ def odds(hist, entry, stop, target, days, replays=10000, seed=19):
     if decided < 30:
         verdict = "Mostly unresolved: within this horizon the price usually reaches neither level."
     elif win >= breakeven + 10:
-        verdict = "The odds lean your way: this stock's own past moves reach the target first more often than the break-even rate."
+        verdict = "Past moves favour this plan: they reach the target first more often than the break-even rate. In testing, plans with this label did not do better than others."
     elif win <= breakeven - 10:
-        verdict = "The odds lean against you: the stop is hit first more often than this plan can afford."
+        verdict = "Past moves go against this plan: the stop is hit first more often than this plan can afford."
     else:
         verdict = "Close to a coin flip after accounting for the reward-to-risk."
     return {"replays": mc, "history": past, "breakeven_win_pct": round(breakeven, 1),
