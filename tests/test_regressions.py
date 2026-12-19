@@ -171,3 +171,18 @@ def test_forecast_uses_short_context_and_shrinks_the_move(monkeypatch):
     fc = forecaster.run_forecast(hist, pred_len=5, n_runs=1, anchor_to_last_close=False)
     assert seen["rows"] == 128
     assert abs(fc["pred_df"]["close"].iloc[-1] - 102.0) < 1e-6  # 20% of the +10% move
+
+
+def test_band_tracks_volatility_and_stays_calibrated():
+    """Range width: EWMA/long-run blend + conformal factor (see forecaster._band_half)."""
+    import numpy as np
+    from assistant import forecaster
+
+    rng = np.random.default_rng(1)
+    calm = 100 * np.exp(np.cumsum(rng.normal(0, 0.01, 400)))
+    half = forecaster._band_half(calm, calm[-1], 14)
+    assert abs(half[-1] / (calm[-1] * 1.2816 * 0.01 * np.sqrt(14)) - 1) < 0.35  # ~1% vol -> ~P10/P90 of 1%
+    assert np.all(np.diff(half) > 0)  # widens with horizon
+
+    shock = np.concatenate([calm, calm[-1] * np.exp(np.cumsum(rng.normal(0, 0.04, 15)))])
+    assert forecaster._band_half(shock, shock[-1], 14)[-1] / shock[-1] > 1.5 * half[-1] / calm[-1]  # reacts to a vol spike

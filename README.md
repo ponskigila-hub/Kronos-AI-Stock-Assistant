@@ -32,7 +32,7 @@ The core forecasting engine is the open-source Kronos model. This project wraps 
 
 | Feature | Description |
 |---------|-------------|
-| **Kronos forecasting** | Daily OHLCV forecast with a high / centre / low range. The range is floored at the stock's own historical volatility, so it is never unrealistically narrow |
+| **Kronos forecasting** | Daily OHLCV forecast with a high / centre / low range. The range width comes from a volatility forecast (recent + long-run volatility, calibrated so ~80% of past outcomes land inside), so it widens after shocks and narrows in calm markets |
 | **Conversational chat** | Rule-based intents (forecast, compare, why, risks, news, fundamentals, backtest, watchlist, …). Optional **Gemini** for free-form chat + smoother explanations when `GEMINI_API_KEY` is set |
 | **Technical indicators** | SMA/EMA, RSI, MACD, Bollinger, ATR, support/resistance, regime detection |
 | **News & sentiment** | Aggregated headlines (yfinance primary, optional Finnhub/NewsAPI) with simple word-count sentiment. Sentiment can widen the forecast range but does not move the centre; daily scores are logged so they can be tested later |
@@ -147,7 +147,8 @@ StockAssistant.handle_message()
 - **Hybrid tokenization** with Binary Spherical Quantization (BSQuantizer) that compresses continuous OHLCV into discrete tokens.
 - Autoregressive multi-step prediction of future OHLCV bars.
 - Supports multi-sample generation (temperature / top-p) to produce distribution of paths → confidence bands.
-- Small inference tweaks in this fork: GPU auto-detect (CUDA/MPS), CPU thread limiting, continuity bias correction (anchor first predicted close to last observed close), one inference at a time (the model's rotary cache is shared), and a range floored at ±1.28 σ√t of the stock's historical daily returns.
+- Small inference tweaks in this fork: GPU auto-detect (CUDA/MPS), CPU thread limiting, continuity bias correction (anchor first predicted close to last observed close), one inference at a time (the model's rotary cache is shared), and a range floored at a calibrated volatility forecast (see below).
+- **Range width** (`forecaster._band_half`): volatility = 50/50 blend of EWMA (RiskMetrics, λ = 0.94) and the long-run standard deviation, because volatility clusters but mean-reverts over weeks (the idea behind GARCH). A conformal factor then rescales it so ~80% of the last 150 known 14-day outcomes would have landed inside. Tested on 16 US, IDX, crypto and gold tickers (4,288 forecasts): 79.9% coverage (83% in volatile, 82% in calm markets) and 7% narrower than the old fixed 400-day volatility (84%; 78% / 91%).
 - Only **completed** daily candles are used: during market hours today's unfinished bar is dropped.
 - News and analyst targets **do not** move the forecast centre by default (`FORECAST_NEWS_NUDGE`, `FORECAST_ANALYST_NUDGE` = 0): neither has been validated, and past news cannot be replayed for a backtest. They still appear as context and can widen the range.
 - Model weights loaded from Hugging Face (`NeoQuasar/Kronos-base` by default; mini/small variants configurable).
@@ -196,6 +197,7 @@ Universe → concurrent download (cached) → metrics → filters → weighted s
 ### 8. Additional modules
 - **Relative valuation**: peer-group multiples; transparent and offline-testable.
 - **Graham value** (`assistant/deep_research.py`): V = EPS × (8.5 + 2g) × 4.4 / Y, with growth g capped at 0–15% and Y the AAA-grade bond yield (`GRAHAM_BOND_YIELD_US` / `_ID`). Skipped for loss-making companies or when the financial-statement currency differs from the price currency. Least meaningful for banks and fast-growing tech.
+- **Research notes (Dec 2026)**: BlackRock's systematic teams combine many signals into return forecasts and warn about overfitting; Berkshire values businesses from owner earnings (cash a business returns) with a margin of safety; the academic literature finds price direction hard to forecast but volatility forecastable. Kronos follows that: a shrunk, unbiased centre, a calibrated volatility range, plus Graham and DCF valuations. Quantum computing is **not** used: banks' quantum finance work (option pricing, portfolio optimisation) is still at the prototype stage with no practical advantage yet.
 - **Time Machine** (`assistant/timemachine.py`): a no-model odds check for a long plan. Gaps through the stop fill at the open; a day that touches both levels counts as the stop. The verdict uses the less favourable of the replays and the real history.
 - **Sentiment log**: each day's headline sentiment per ticker is saved to the `news_sentiment` table, so whether sentiment predicts returns can be tested once enough days are collected.
 - **Paper trading simulation**: “buy” at real price today, track P&L against future real prices (complements historical backtests).
