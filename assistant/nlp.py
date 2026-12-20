@@ -49,11 +49,13 @@ INTENT_PATTERNS = [
     ("detailed_forecast", re.compile(r"\bdetailed forecast\b|\bsampled paths\b|\bshow paths\b|"
                                       r"\bmultiple paths\b|\bforecast paths\b", re.I)),
     ("forecast", re.compile(r"\bforecast\b|\bpredict\b|\bprediction\b", re.I)),
+    ("market", re.compile(r"\bhow (is|are) the markets?\b|\b(market|crash) (status|conditions?|warning|risk)\b|"
+                          r"\b(bull|bear) market\b", re.I)),
     ("general", re.compile(
         r"\b(what can you do|what can you help with|what are you able to do|what can this assistant do|"
         r"how does this app work|how does kronos work|how does it work|what stocks do you recommend|"
         r"what do you recommend|what looks good right now|what should i buy|what should i do|"
-        r"what do you think|what do you think about|how is the market|how are the markets|"
+        r"what do you think|what do you think about|"
         r"can you help me|help me|what is this tool|what is this app|tell me about this app|"
         r"tell me what (this )?(assistant|app|tool) can help with|tell me what you can do|"
         r"tell me what this assistant can do)\b|\bhelp with\b",
@@ -61,6 +63,44 @@ INTENT_PATTERNS = [
     )),
     ("greeting", re.compile(r"^\s*(hi|hello|hey|start|help)\s*$", re.I)),
 ]
+
+# Indonesian phrases -> the English wording INTENT_PATTERNS expects. Order matters: whole
+# questions first, single words last. shortcut: replies are still English, translate them if asked.
+_INDONESIAN = [(re.compile(p, re.I), en) for p, en in [
+    (r"^\s*(halo|hai|permisi|apa kabar|selamat (pagi|siang|sore|malam)|bantuan|mulai)\W*$", "hello"),
+    (r"^(.*)\b(kenapa|mengapa|kok|(apa )?(penyebab|sebab|alasan)(nya)?)\b", r"why \1"),
+    (r"\b(beli saham apa|saham apa yang|rekomendasi saham)\b.*", "what should i buy"),
+    (r"\bbisa apa\b|\bapa (saja )?yang bisa\b.*|\baplikasi ini (buat|untuk) apa\b|\bcara (pakai|kerja)\b.*", "what can you do"),
+    (r"\b(kondisi|posisi|status|keadaan|risiko) (pasar|market|bursa)\b|\b(pasar|bursa|market) (lagi|sedang) .*", "market status"),
+    (r"\bmode (pemula|sederhana)\b", "beginner mode"),
+    (r"\bmode (ahli|mahir|lanjutan)\b", "advanced mode"),
+    (r"\b(sebaiknya|haruskah|apakah|apa|boleh(kah)?)\s+((saya|aku|harus)\s+)*(beli|jual)\b", "should i buy"),
+    (r"\b(layak|bagus|cocok|aman)\b.*\b((di)?beli|investasi)\b|\bperlu (beli|jual)\b", "worth buying"),
+    (r"\b(kapan|jadwal|tanggal)\b.*\blaporan\b.*", "when earnings"),
+    (r"\b(lapor|laba)\b.*\b(kapan|tanggal)\b.*", "when earnings"),
+    (r"\blaporan keuangan\b|\blapkeu\b", "financial statement"),
+    (r"\bneraca\b", "balance sheet"), (r"\blaba rugi\b", "income statement"),
+    (r"\barus kas\b", "cash flow statement"), (r"\bpendapatan\b", "revenue"),
+    (r"\bkapitalisasi pasar\b", "market cap"), (r"\bvaluasi\b|\bPER\b(?=.*\bberapa\b)|\bberapa PER\b|\bkinerja keuangan\b|\b(ke)?mahal(an)?\b|\bmurah\b", "valuation"),
+    (r"\bapa itu\b|\bapa arti(nya)?\b", "what is"), (r"\bjelaskan\b", "explain"),
+    (r"\bdaftar pantau(an)?\b", "watchlist"), (r"\bwatchlist (saya|aku|ku)\b", "my watchlist"),
+    (r"\b(tambah|masuk|simpan|taruh)(kan|in)?\b", "add"), (r"\b(hapus|keluar|buang|copot)(kan|in)?\b", "remove"),
+    (r"\bprediksi (detail|rinci)\b", "detailed forecast"),
+    (r"\buji (balik|strategi|model)\b|\b(seberapa )?akurat\b|\bakurasi\b", "backtest"),
+    (r"\b(prediksi(nya)?|ramal(an|kan)?|perkira(an|kan)|proyeksi)\b", "forecast"),
+    (r"\bbanding(kan|in)\b|\blebih (bagus|baik) mana\b|\bmana yang lebih\b|\b(mending|pilih)\b.*\batau\b|\bperbandingan\b", "compare"),
+    (r"\b(berita|kabar|info(rmasi)?)\b", "news"), (r"\b(be)?r[ie]siko(nya)?\b|\b(ber)?bahaya\b", "risk"),
+    (r"\bkorelasi\b|\bdiversifikasi\b", "correlation"), (r"\bteknikal\b|\bsupport\b.*\bresistance\b|\blevel support\b", "technical"),
+    (r"\btarget harga\b", "price target"), (r"\banalis\b", "analyst"), (r"\briwayat\b", "history"),
+    (r"\b(tampilkan|lihat|tunjukkan)\b", "show"), (r"\bgrafik\b", "chart"), (r"\bharga\b", "price"),
+]]
+
+
+def _to_english(text):
+    for pattern, english in _INDONESIAN:
+        text = pattern.sub(english, text)
+    return text
+
 
 BEGINNER_WORDS = {"beginner", "simple", "plain"}
 ADVANCED_WORDS = {"advanced", "expert", "technical"}
@@ -94,14 +134,16 @@ def parse_intent(text, context=None):
     resolve pronoun-like follow-ups ("why is it declining?", "compare with
     Microsoft" -> reuses the last ticker discussed).
     """
-    text = text.strip()
+    raw = text.strip()
+    text = _to_english(raw)
     intent = "unknown"
     for name, pattern in INTENT_PATTERNS:
         if pattern.search(text):
             intent = name
             break
 
-    tickers = extract_tickers(text)
+    # "halo" is a greeting here, not Halozyme (HALO).
+    tickers = [] if intent in ("greeting", "market") else extract_tickers(raw)
 
     # These intents trigger on a single common word (\brisk, \bnews\b,
     # \bhistory\b, \bcorrelat...) which is great for a quick follow-up
@@ -146,4 +188,4 @@ def parse_intent(text, context=None):
         # previous forecast in context; the user has to ask for a market action.
         pass
 
-    return {"intent": intent, "tickers": tickers, "raw": text, "mode": detect_mode(text)}
+    return {"intent": intent, "tickers": tickers, "raw": raw, "mode": detect_mode(text)}

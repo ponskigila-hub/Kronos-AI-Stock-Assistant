@@ -23,6 +23,8 @@
   </div>
 </div>
 
+{% include "_market_status.html" %}
+
 <div class="card">
   <div class="tabs">
     <button class="tab-btn active" data-tab="ticker" type="button">By ticker</button>
@@ -118,6 +120,7 @@
       <span class="fc-kpi-value" id="kpiAnalyst">—</span>
     </div>
   </div>
+  <p class="fc-range-note">In past 14-day tests, about 8 in 10 prices ended inside the range. When the whole market fell 5% or more, only about half did. The centre line got the direction right only half the time, so do not read it as up or down.</p>
   {% if image_url %}
   <div class="fc-chart-wrap">
     <div class="fc-chart-head">
@@ -183,6 +186,7 @@
       <span class="fc-kpi-value" id="kpiAnalyst">—</span>
     </div>
   </div>
+  <p class="fc-range-note">In past 14-day tests, about 8 in 10 prices ended inside the range. When the whole market fell 5% or more, only about half did. The centre line got the direction right only half the time, so do not read it as up or down.</p>
   <div class="fc-chart-wrap" id="fcChartWrap" style="display:none;">
     <div class="fc-chart-head">
       <span class="fc-chart-title" id="fcChartTitle">Kronos outlook</span>

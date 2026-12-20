@@ -5666,6 +5666,17 @@ body.page-chat .main {
   border: 1px solid var(--line, #30363d);
   background: color-mix(in srgb, var(--ink, #0d1117) 40%, transparent);
 }
+.mkt-status { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; margin: 1rem 0; }
+.mkt-status[hidden] { display: none; }
+.page-home .mkt-status { max-width: 1044px; margin: 2rem auto 0; width: calc(100% - 56px); }
+.mkt-status-card { padding: 1rem; background: var(--ink-1); border: var(--border-width) solid var(--line); border-left: 5px solid var(--line); border-radius: var(--radius); }
+.mkt-status-card.risk-high { border-left-color: var(--red); }
+.mkt-status-card.risk-low { border-left-color: var(--teal); }
+.mkt-status-card p { margin: 0.4rem 0 0; font-size: 0.88rem; color: var(--bone-dim); }
+
+.fc-range-note { margin: 0.75rem 0; font-size: 0.85rem; color: var(--bone-dim); }
+.fc-kpis[style*="none"] + .fc-range-note { display: none; }
+
 .fc-kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

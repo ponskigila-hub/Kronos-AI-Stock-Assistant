@@ -1,0 +1,15 @@
+<section class="mkt-status" id="mktStatus" aria-label="Market status" hidden></section>
+<script>
+fetch("{{ url_for('api_market_status') }}").then(function (r) { return r.json(); }).then(function (d) {
+  var box = document.getElementById("mktStatus");
+  (d.markets || []).forEach(function (m) {
+    var card = document.createElement("div"), head = document.createElement("strong"), body = document.createElement("p");
+    card.className = "mkt-status-card risk-" + m.risk;
+    head.textContent = (m.risk === "high" ? "⚠ " : "") + m.name + ": " + m.state + " market, " + m.risk + " crash risk";
+    body.textContent = (m.jumpy ? "Daily swings are larger than usual. " : "") + m.detail;
+    card.append(head, body);
+    box.appendChild(card);
+    box.hidden = false;
+  });
+}).catch(function () {});  // optional context: the page works without it
+</script>

@@ -5,6 +5,8 @@ Yahoo Finance ticker symbols.
 import re
 import yfinance as yf
 
+from .ticker_directory import TICKER_DIRECTORY
+
 # A small set of common aliases so users don't have to know exact tickers.
 # This is intentionally short -- anything not listed here is simply
 # uppercased and validated directly against Yahoo Finance.
@@ -26,6 +28,13 @@ COMPANY_ALIASES = {
     "eth": "ETH-USD",
     "dogecoin": "DOGE-USD",
     "gold": "GC=F",
+    "emas": "GC=F",
+    "perak": "SI=F",
+    "minyak": "CL=F",
+    "ihsg": "^JKSE",
+    "bca": "BBCA.JK",
+    "bank central asia": "BBCA.JK",
+    "telkom": "TLKM.JK",
     "silver": "SI=F",
     "oil": "CL=F",
     "s&p": "^GSPC",
@@ -37,6 +46,19 @@ COMPANY_ALIASES = {
     "ibm": "IBM",
     "intel": "INTC",
 }
+
+# People type "BBCA", Yahoo only knows "BBCA.JK".
+_IDX_CODES = {s[:-3]: s for s, _ in TICKER_DIRECTORY if s.endswith(".JK")}
+
+# Short Indonesian words that are also real symbols (DAN, ADA, NAIK...). Skipped unless typed in capitals.
+_INDONESIAN_WORDS = set("""
+    ada aku analis anda apa apakah atau awal bagus baik banget beli besok bisa boleh buat cara
+    cek coba cocok dalam dan dari data daftar dengan depan di dong dua gak gimana grafik hapus harga
+    hari harus ini itu jadwal jual juga kabar kalau kamu kapan kasih ke kenapa kok lagi lalu lama
+    laba layak lebih lihat mana mau minggu mode mulai naik nanti nya pada pakai paling ramal
+    rilis risiko saat saham saja sama sampai saya sekali siang soal sudah tahun tidak tolong turun
+    uji untuk yang ya bulan berita berapa bandingin tentang alasan sebab mahal murah info lapor simpan taruh buang mending pilih bahaya akurat nasib kira terus aman kita laporan tanggal
+""".split())
 
 _TICKER_RE = re.compile(r"^[A-Z0-9\.\-\^=]{1,12}$")
 
@@ -89,10 +111,11 @@ def extract_tickers(text, max_tickers=5):
     # 1. alias matching (longest alias first so "s&p 500" beats "s&p")
     for alias in sorted(COMPANY_ALIASES, key=len, reverse=True):
         # Whole words only: "down" is not the Dow, "golden" is not gold.
-        pattern = rf"(?<!\w){re.escape(alias)}(?!\w)"
+        pattern = rf"(?<!\w){re.escape(alias)}(?!\w|-\w)"  # leave BTC-USD whole
         if COMPANY_ALIASES[alias] not in found and re.search(pattern, lowered):
             found.append(COMPANY_ALIASES[alias])
             lowered = re.sub(pattern, " ", lowered)
+            text = re.sub(pattern, " ", text, flags=re.I)  # "BTC" is bitcoin, not also the BTC fund
 
     if len(found) >= max_tickers:
         return found[:max_tickers]
@@ -123,12 +146,13 @@ def extract_tickers(text, max_tickers=5):
     }
     # Common words are real tickers too (OR, RUN, GOOD). When the message has a symbol typed in
     # capitals, trust only capitals; an all-lowercase message still resolves "forecast nvda".
-    tokens = [t for t in tokens if t.lower() not in stopwords]
+    tokens = [t for t in tokens if t.lower() not in stopwords
+              and (t.isupper() or t.lower() not in _INDONESIAN_WORDS)]
     tokens = [t for t in tokens if t.isupper()] or tokens
     for tok in tokens:
         if not looks_like_ticker(tok):
             continue
-        candidate = tok.upper()
+        candidate = _IDX_CODES.get(tok.upper(), tok.upper())
         if candidate in found:
             continue
         is_valid, resolved = validate_ticker(candidate)
