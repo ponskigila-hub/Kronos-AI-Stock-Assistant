@@ -89,6 +89,8 @@ def test_multi_run_band_is_at_least_historical_volatility(monkeypatch):
     })
     fc = forecaster.run_forecast(hist, pred_len=14, n_runs=3)
     width = (fc["high_df"]["close"].iloc[-1] - fc["low_df"]["close"].iloc[-1]) / close[-1]
+    middle = (fc["high_df"]["close"] + fc["low_df"]["close"]) / 2
+    assert np.allclose(middle, close[-1])  # centred on the last price, not on the model path
     assert width > 0.15  # 2 * 1.28 * ~2% * sqrt(14) ≈ 19%; the raw run spread was < 1%
 
 
@@ -274,3 +276,36 @@ def test_position_size_never_exceeds_the_account():
     tight = service.suggest_size(10000, 1, entry=100, stop=99.7)  # uncapped: 333 shares, $33,300
     assert tight["shares"] == 100 and tight["risk_dollars"] == 30.0
     assert service.suggest_size(10000, 1, entry=100, stop=98)["shares"] == 50
+
+
+def test_chat_understands_indonesian(monkeypatch):
+    from assistant import nlp
+    monkeypatch.setattr(ticker_utils, "validate_ticker", lambda s, use_cache=True: (True, s.upper()))
+    for text, intent, tickers in [
+        ("prediksi harga bbca minggu depan", "forecast", ["BBCA.JK"]),
+        ("berita terbaru tentang NVDA", "news", ["NVDA"]),
+        ("hapus KO dari watchlist", "watchlist_remove", ["KO"]),
+        ("apakah AAPL layak dibeli", "opinion", ["AAPL"]),
+        ("halo", "greeting", []),
+        ("forecast HALO", "forecast", ["HALO"]),
+        ("forecast DAN", "forecast", ["DAN"]),  # Dana Inc: a capitalised Indonesian word is still a symbol
+        ("forecast BTC", "forecast", ["BTC-USD"]),
+        ("forecast BTC-USD", "forecast", ["BTC-USD"]),
+    ]:
+        got = nlp.parse_intent(text)
+        assert (got["intent"], got["tickers"]) == (intent, tickers), text
+
+
+def test_market_status_flags_a_falling_jumpy_market():
+    import numpy as np
+    import pandas as pd
+    from assistant.market_status import MARKETS, describe
+
+    n = 1400
+    ups = np.where(np.arange(n) % 2, 0.006, -0.005)      # calm, slowly rising
+    crash = ups.copy()
+    crash[-30:] = np.where(np.arange(30) % 2, 0.03, -0.05)  # 30 wild days, falling
+    for returns, state, risk in ((ups, "bull", "low"), (crash, "bear", "high")):
+        df = pd.DataFrame({"timestamps": pd.bdate_range("2020-01-01", periods=n), "close": 100 * np.exp(returns.cumsum())})
+        got = describe(df, MARKETS["US"])
+        assert (got["state"], got["risk"]) == (state, risk)

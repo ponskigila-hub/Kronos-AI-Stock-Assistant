@@ -53,14 +53,41 @@ Desktop.ini
 *.pth
 *.pt
 *.ckpt
+*.safetensors
+*.onnx
 *.bin
 
 # Logs
 *.log
 logs/
 
-# Environment
+# Environment and secrets (.env.example is the public template)
 .env
+.env.*
+*.env
+env.txt
+!.env.example
+credentials*.json
+client_secret*.json
+service-account*.json
+secrets.*
+token.json
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+
+# Databases and backups
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sql
+*.bak
+*.zip
+
 .venv
 env/
 venv/
@@ -95,6 +122,11 @@ backtest_results/
 last_chart.html
 future_predictions.csv
 kronos_prediction.png
+
+# Tests and coverage
+.pytest_cache/
+.coverage
+htmlcov/
 
 # Local Claude Code preview config
 .claude/

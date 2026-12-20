@@ -83,6 +83,8 @@ class StockAssistant:
                 result = self._dig_financials(tickers)
             elif intent == "wall_street":
                 result = self._wall_street_breakdown(tickers)
+            elif intent == "market":
+                result = self._market()
             elif intent == "general":
                 result = self._reply_greeting()
             else:
@@ -177,11 +179,18 @@ class StockAssistant:
     # ------------------------------------------------------------------
     # Intent handlers
     # ------------------------------------------------------------------
+    def _market(self):
+        from .market_status import as_text, market_status
+        markets = market_status()
+        text = "\n\n".join(as_text(m) for m in markets) or "Market data is not available right now. Try again in a few minutes."
+        return {"text": text, "chart": None, "data": {"markets": markets}}
+
     def _reply_greeting(self):
         msg = (
             "Hi! I'm your Kronos AI stock assistant. Try things like:\n"
             "- \"Forecast AAPL\" or \"Predict Tesla for 14 days\"\n"
             "- \"Compare NVDA and AMD\"\n"
+            "- \"Market status\" -- bull or bear now, and how high the crash risk is\n"
             "- \"Why is Apple expected to decline?\"\n"
             "- \"Is TSLA a good buy?\" or \"Should I buy NVDA?\" -- forecast + fundamentals + analyst view, synthesized\n"
             "- \"What risks should I watch for Bitcoin?\"\n"
@@ -189,7 +198,8 @@ class StockAssistant:
             "- \"Add TSLA to my watchlist\" / \"My watchlist\" / \"Correlation matrix\"\n"
             "- \"Backtest AAPL\" -- quick walk-forward accuracy + trading check\n"
             "- \"Detailed forecast AAPL\" -- multiple sampled paths + mean + confidence band (slower)\n"
-            "- Say \"beginner mode\" or \"advanced mode\" any time to change how I explain things."
+            "- Say \"beginner mode\" or \"advanced mode\" any time to change how I explain things.\n"
+            "- Bahasa Indonesia works too: \"prediksi BBCA\", \"berita TSLA\", \"bandingkan KO dan PEP\" (replies are in English)"
         )
         return {"text": msg, "chart": None, "data": {}}
 

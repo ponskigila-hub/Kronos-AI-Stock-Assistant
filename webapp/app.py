@@ -683,6 +683,12 @@ def api_chat_pending():
     return jsonify({"job_id": job_id, "message": message})
 
 
+@app.route("/api/market-status")
+def api_market_status():
+    from assistant.market_status import as_text, market_status
+    return jsonify({"markets": [{**m, "detail": as_text(m).split(". ", 2)[2]} for m in market_status()]})
+
+
 @app.route("/api/tickers/search")
 def api_ticker_search():
     q = request.args.get("q", "")

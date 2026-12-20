@@ -150,8 +150,9 @@ def build_explanation(ticker, ind_df, forecast_result, news_summary=None,
     if forecast_result.get("low_df") is not None:
         low_end = float(forecast_result["low_df"]["close"].iloc[-1])
         high_end = float(forecast_result["high_df"]["close"].iloc[-1])
-        lines.append(f"Across {forecast_result['n_runs']} independent sampling runs, the forecast "
-                      f"range at the horizon is roughly {low_end:.2f} to {high_end:.2f}.")
+        lines.append(f"The forecast range at the horizon is roughly {low_end:.2f} to {high_end:.2f}. In past "
+                      "14-day tests about 8 in 10 prices ended inside it, but only about half did when the "
+                      "whole market fell 5% or more.")
 
     # News + fundamentals context (preferred path when context_signal is provided)
     if context_signal is not None:
