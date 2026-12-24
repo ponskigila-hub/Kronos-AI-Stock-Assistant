@@ -46,6 +46,9 @@ The same comparison for every test date since 2022:
 - **"Price stays the same"** is the simplest possible guess. A useful centre line has to beat it.
 - **Inside the range** should be about 80%. At 5 days it was 69%, so treat the range as too narrow for the first week.
 
+**Skill or luck?** We also shuffled the dates of Kronos's up and down calls 5,000 times. The shuffled calls did at least as well
+22%, 11%, 63% and 25% of the time (5, 10, 20 and 30 days ahead). Real timing skill would score under 5%, so this test found none.
+
 ### By stock and by year
 
 All at 20 trading days ahead (about one month). For direction, 50% is a coin flip.
@@ -88,7 +91,7 @@ The tests of the other features, bull and bear markets, and the limits are in [d
 | **Fundamentals** | Key ratios, earnings dates, analyst consensus (via yfinance), plus **Graham value**: Benjamin Graham's formula, Graham Number and a 2/3 "buy below" price |
 | **Stock screener** | Universe (S&P 500 / NASDAQ-100 / Dow / custom) → metrics → filters → score → optional Kronos re-rank |
 | **Watchlist** | Per-user favorites, **per-ticker notes**, **entry zones** (buy range), **correlation matrix** + heatmap |
-| **Backtesting** | Walk-forward validation, baselines (naive, drift, MA, linear, ARIMA), metrics, regime analysis; **Diebold–Mariano** pairwise significance (`backtesting/significance.py`) |
+| **Backtesting** | Walk-forward validation, baselines (naive, drift, MA, linear, ARIMA), metrics, regime analysis, a **skill-or-luck test** with likely range and break-even cost; **Diebold–Mariano** pairwise significance (`backtesting/significance.py`) |
 | **Invest plan** | Long-term entry zone, stop, T1–T3 targets, fundamental checklist, plus a **Time Machine odds check**: how often the stock's own past daily moves hit each target before the stop (10,000 replays + every real past start day) |
 | **Day Trade desk** | Scanner, entry timer, exit planner, risk sizing (pure Python, no Claude, no broker) |
 | **Paper trading** | Demo portfolio (preview, buys, P&amp;L) against live prices |

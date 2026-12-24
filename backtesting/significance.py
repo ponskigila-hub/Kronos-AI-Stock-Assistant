@@ -75,3 +75,47 @@ def holm_adjust(p_values):
     for idx, value in zip(order, adjusted):
         out[idx] = min(1.0, float(value))
     return out
+
+
+def random_timing_test(signals, returns, n_shuffles=5000, seed=0, min_origins=20):
+    """Skill or luck: would the same buys and sells, made at random times, have done as well?
+
+    ``signals`` (1 buy, -1 sell, 0 hold) are shuffled over the test dates, which keeps the number
+    of buys and sells, and so the costs, unchanged. Pass dates x stocks arrays to shuffle whole
+    dates, because stocks move together. Returns the share of shuffles that did at least as well.
+
+    shortcut: treats dates as independent, use step_size >= horizon so holding periods do not overlap.
+    """
+    signals, returns = np.asarray(signals, dtype=float), np.asarray(returns, dtype=float)
+    if len(signals) < min_origins:
+        return {"p_value": np.nan, "note": f"needs at least {min_origins} forecasts, this run has {len(signals)}"}
+    if (signals == signals[0]).all():
+        return {"p_value": np.nan, "note": "every forecast pointed the same way, so there is no timing to test"}
+    rng = np.random.default_rng(seed)
+    observed = np.sum(signals * returns)
+    shuffled = np.array([np.sum(rng.permutation(signals) * returns) for _ in range(n_shuffles)])
+    return {"p_value": float((1 + np.sum(shuffled >= observed - 1e-12)) / (1 + n_shuffles)), "note": ""}
+
+
+def trade_checks(horizon_df, trades_df, simulator, n_resamples=5000, seed=0):
+    """How far to trust a simulated trading result: timing luck, likely range, cost room, each side."""
+    ordered = horizon_df.sort_values("split_date")
+    entry = ordered["entry_price"] if "entry_price" in ordered else ordered["prev_actual"]
+    timing = random_timing_test(simulator.generate_signals(ordered["predicted"] / ordered["prev_actual"] - 1),
+                                ordered["actual"] / entry - 1)
+    checks = {"timing_p_value": timing["p_value"], "timing_note": timing["note"]}
+    if trades_df.empty:
+        return checks
+    pnl = trades_df["pnl_return"].to_numpy(dtype=float)
+    picks = np.random.default_rng(seed).integers(0, len(pnl), size=(n_resamples, len(pnl)))
+    low, high = np.percentile(np.prod(1 + pnl[picks], axis=1) - 1, [5, 95]) * 100
+    checks.update({
+        "likely_return_low_pct": float(low), "likely_return_high_pct": float(high),
+        # Each trade pays the cost twice, so half the average gross result is the cost it can carry.
+        "breakeven_cost_pct": float(pnl.mean() / 2 + simulator.transaction_cost) * 100,
+    })
+    for side in ("long", "short"):
+        mine = trades_df.loc[trades_df["direction"] == side, "pnl_return"]
+        checks[f"{side}_trades"] = len(mine)
+        checks[f"{side}_average_pct"] = float(mine.mean() * 100) if len(mine) else np.nan
+    return checks

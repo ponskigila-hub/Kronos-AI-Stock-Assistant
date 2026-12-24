@@ -67,6 +67,7 @@ def report():
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from assistant import data_fetcher
+    from backtesting.significance import random_timing_test
 
     df = score(pd.read_csv(RESULTS))
     picked = df[df["day"].isin([5, 10, 20, 30])]
@@ -79,6 +80,14 @@ def report():
         for name, row in table.iterrows():
             print(f"| {name} | {len(groups.get_group(name))} | {row.kronos:.1f}% | {row.no_change:.1f}% "
                   f"| {row.direction:.0f}% | {row.in_range:.0f}% |")
+
+    print("\nSkill or luck: how often the same buys and sells on shuffled dates did at least as well")
+    for day, part in picked.groupby("day"):
+        moves = part.assign(signal=(part["forecast"] > part["last"]) * 2 - 1, change=part["actual"] / part["last"] - 1)
+        table = moves.pivot(index="start", columns="stock")
+        # Only 10 dates: enough to print, too few to prove a small edge.
+        p = random_timing_test(table["signal"], table["change"], min_origins=10)["p_value"]
+        print(f"  {day} days ahead: {p * 100:.0f}%")
 
     ink, muted, grid, blue, orange = "#191919", "#666666", "#e6e6e6", "#257de0", "#f47230"
     plt.rcParams.update({"font.family": "sans-serif", "font.size": 11, "text.color": ink, "axes.edgecolor": grid,

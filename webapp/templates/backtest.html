@@ -17,7 +17,7 @@
   <div class="card">
     <h2>What this run does</h2>
     <p>Walk-forward means the model is rerun at historical points using only information then available. The app checks endpoint forecasts at 5, 14 and 30 trading bars, against Naive (last close) and linear-regression forecast baselines. The strategy-style paper calculation enters at the next bar's open, exits at the endpoint close, deducts an assumed 0.05% cost per side, and compares with an always-long baseline on the same evaluated intervals.</p>
-    <p><strong>Windows are forecast origins, not days.</strong> They are spaced about 30 trading bars apart; if data history is shorter, the run may produce fewer than requested. The 30-window default is a screening run. P-values are withheld with fewer than 20 paired origins. If you tune the model or thresholds after seeing these results, reserve a new untouched later period for final evaluation.</p>
+    <p><strong>Windows are forecast origins, not days.</strong> They are spaced about 30 trading bars apart; if data history is shorter, the run may produce fewer than requested. The 30-window default is a screening run. P-values and the skill-or-luck test are withheld with fewer than 20 forecasts. If you tune the model or thresholds after seeing these results, reserve a new untouched later period for final evaluation.</p>
     <p class="typing">The second tab is a separate forward demo portfolio with fake cash. It tracks forecasts made now as future prices arrive; it is not part of the historical backtest and does not place real trades.</p>
   </div>
   <div class="card">

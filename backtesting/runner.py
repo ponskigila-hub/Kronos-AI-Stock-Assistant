@@ -122,6 +122,7 @@ class BacktestRunner:
             )
             pm["horizon"] = h
             pm["strategy"] = "Kronos forecast signals"
+            pm.update(significance.trade_checks(hdf, trades_df, self.simulator))
             portfolio_table.append(pm)
 
             # Matched always-long interval baseline: same signal origins,
@@ -322,6 +323,7 @@ def quick_backtest(ticker, horizons=None, max_windows=None, min_train_size=None,
             trades_df, equity_df, total_periods=n_splits,
             starting_capital=starting_capital, periods_per_year=periods_per_year,
         )
+        portfolio.update(significance.trade_checks(hdf, trades_df, sim))
         long_trades, long_equity = sim.run(hdf, starting_capital, force_signal=1)
         portfolio["matched_long_baseline"] = portfolio_metrics.compute_all(
             long_trades, long_equity, total_periods=n_splits,
@@ -374,6 +376,29 @@ def quick_backtest(ticker, horizons=None, max_windows=None, min_train_size=None,
     return {"text": text, "metrics_df": metrics_df, "portfolio_metrics": portfolio,
             "image_path": image_path, "equity_curve_path": equity_curve_path,
             "significance_vs_benchmark": dm_result, "regime_breakdown": regime_breakdown}
+
+
+def _trade_check_lines(portfolio):
+    """Plain-language lines on how far to trust the simulated trading result."""
+    lines = ["How far to trust that trading result:"]
+    p = portfolio["timing_p_value"]
+    if p != p:
+        lines.append(f"  Skill or luck: not tested ({portfolio['timing_note']}).")
+    else:
+        verdict = "a sign of timing skill" if p < 0.05 else "no evidence of timing skill"
+        lines.append(f"  Skill or luck: the same buys and sells at random times did at least as well "
+                     f"{p * 100:.0f}% of the time: {verdict} (under 5% is the usual bar).")
+    if not portfolio["num_trades"]:
+        return lines
+    lines.append(f"  Likely range: with a different draw of the same trades, the total return would usually be between "
+                 f"{portfolio['likely_return_low_pct']:.0f}% and {portfolio['likely_return_high_pct']:.0f}%.")
+    room = portfolio["breakeven_cost_pct"]
+    lines.append("  Costs: the average trade lost money even before trading costs." if room <= 0 else
+                 f"  Costs: the average trade breaks even at a cost of {room:.2f}% per side.")
+    lines.append("  By side: " + "; ".join(
+        f"{portfolio[f'{side}_trades']} {name} averaged {portfolio[f'{side}_average_pct']:+.1f}%"
+        for side, name in (("long", "buys"), ("short", "sells")) if portfolio[f"{side}_trades"]) + ".")
+    return lines
 
 
 def _format_quick_backtest_text(ticker, metrics_df, portfolio, horizons, max_windows,
@@ -457,6 +482,7 @@ def _format_quick_backtest_text(ticker, metrics_df, portfolio, horizons, max_win
                 f"max drawdown {baseline.get('max_drawdown_pct', float('nan')):.1f}%. "
                 f"This baseline is also simplified and uses the same assumed costs."
             )
+        lines.extend(_trade_check_lines(portfolio))
 
     if all_notes:
         lines.append("⚠️ Reliability notes: " + "; ".join(all_notes) + ".")
