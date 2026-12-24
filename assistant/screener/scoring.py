@@ -186,7 +186,6 @@ def get_regime_adjusted_weights(base_weights: dict, benchmark_df) -> tuple:
 
     Returns (weights_dict summing to ~1.0, regime_label).
     """
-    import pandas as pd
 
     weights = dict(base_weights or DEFAULT_WEIGHTS)
     regime = "unknown"

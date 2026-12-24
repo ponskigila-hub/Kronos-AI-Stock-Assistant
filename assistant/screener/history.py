@@ -90,36 +90,9 @@ def get_history(user_id, limit=None):
         return lst[:limit] if limit else list(lst)
 
 
-def get_run(user_id, run_id):
-    """A single past run by id, or None if it doesn't exist / has aged out."""
-    for entry in get_history(user_id):
-        if entry.get("id") == run_id:
-            return entry
-    return None
-
-
 def clear_history(user_id):
     with _lock:
         data = _load()
         data[str(user_id)] = []
         _save(data)
     return []
-
-
-def ticker_appearance_count(user_id, ticker):
-    """
-    How many past screens this ticker showed up in, and at what ranks --
-    useful for "AAPL keeps showing up as a top momentum pick" style
-    context. Cheap: scans the already-loaded compact history, no network.
-    """
-    ticker = ticker.upper()
-    appearances = []
-    for run in get_history(user_id):
-        for row in run.get("tickers", []):
-            if row.get("ticker", "").upper() == ticker:
-                appearances.append({
-                    "run_id": run["id"], "timestamp": run["timestamp"],
-                    "rank": row.get("rank"), "score": row.get("score"), "signal": row.get("signal"),
-                })
-                break  # a ticker appears at most once per run
-    return appearances

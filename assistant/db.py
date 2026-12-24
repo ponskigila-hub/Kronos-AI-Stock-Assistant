@@ -191,30 +191,6 @@ def kv_set(path: str, data: Any) -> None:
             conn.close()
 
 
-def kv_delete(path: str) -> None:
-    ensure_db()
-    with _lock:
-        conn = _connect()
-        try:
-            conn.execute("DELETE FROM kv_documents WHERE path = ?", (path,))
-            conn.commit()
-        finally:
-            conn.close()
-
-
-def kv_list_paths() -> list:
-    ensure_db()
-    with _lock:
-        conn = _connect()
-        try:
-            rows = conn.execute(
-                "SELECT path, updated_at FROM kv_documents ORDER BY path"
-            ).fetchall()
-            return [{"path": r["path"], "updated_at": r["updated_at"]} for r in rows]
-        finally:
-            conn.close()
-
-
 def record_news_sentiment(ticker: str, avg_score: float, headlines: list) -> None:
     """Keep one row per ticker per UTC day (latest fetch wins): the daily score plus the
     headlines, so sentiment can later be backtested or re-scored with a better model."""

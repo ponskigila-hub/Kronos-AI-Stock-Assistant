@@ -1,21 +1,13 @@
 """
-Interchangeable data loaders (requirement #12). All loaders implement the
+Interchangeable data loaders. All loaders implement the
 same interface: `.load(symbol, start=None, end=None) -> DataFrame` with
 columns `[timestamps, open, high, low, close, volume, amount]`, matching
 what assistant.data_fetcher already produces -- so the rest of the
 backtesting framework doesn't care which source the data came from.
 
-Fully implemented (no paid account needed):
+Available:
   - YahooFinanceLoader (reuses assistant.data_fetcher)
   - CSVLoader
-
-Stubbed with clear extension points (need a paid API key / SDK / broker
-connection, which we can't provision here -- fill in `_fetch_raw` and the
-rest of the framework works unchanged):
-  - PolygonLoader
-  - AlphaVantageLoader
-  - BinanceLoader
-  - InteractiveBrokersLoader
 """
 import pandas as pd
 
@@ -88,78 +80,3 @@ class CSVLoader(DataLoader):
         # `symbol` is treated as a file path for the CSV loader.
         raw_df = pd.read_csv(symbol)
         return self.normalize(raw_df, start=start, end=end, lookback_days=lookback_days)
-
-
-class PolygonLoader(DataLoader):
-    """Extension point -- requires a Polygon.io API key and the `polygon-api-client`
-    package. Implement `_fetch_raw` and this loader plugs into the rest of the
-    framework unchanged."""
-
-    def __init__(self, api_key):
-        self.api_key = api_key
-
-    def load(self, symbol, start=None, end=None, lookback_days=None):
-        raise NotImplementedError(
-            "PolygonLoader is a stub -- implement _fetch_raw() using the "
-            "polygon-api-client SDK and your POLYGON_API_KEY, then reshape "
-            "the result to [timestamps, open, high, low, close, volume, amount]."
-        )
-
-
-class AlphaVantageLoader(DataLoader):
-    """Extension point -- requires ALPHAVANTAGE_API_KEY (already read into
-    assistant.config.ALPHAVANTAGE_API_KEY). Alpha Vantage's free tier is
-    rate-limited (5 calls/min), which matters a lot for walk-forward
-    backtesting since it re-fetches per window -- prefer YahooFinanceLoader
-    and fetch once, then slice, unless you specifically need AV's data."""
-
-    def __init__(self, api_key):
-        self.api_key = api_key
-
-    def load(self, symbol, start=None, end=None, lookback_days=None):
-        raise NotImplementedError(
-            "AlphaVantageLoader is a stub -- implement using the "
-            "TIME_SERIES_DAILY endpoint and your ALPHAVANTAGE_API_KEY."
-        )
-
-
-class BinanceLoader(DataLoader):
-    """Extension point for crypto data via Binance's public klines endpoint
-    (no API key needed for historical OHLCV, but rate-limited)."""
-
-    def load(self, symbol, start=None, end=None, lookback_days=None):
-        raise NotImplementedError(
-            "BinanceLoader is a stub -- implement using Binance's "
-            "/api/v3/klines endpoint (requests library) and reshape to "
-            "[timestamps, open, high, low, close, volume, amount]. Note "
-            "assistant.data_fetcher already covers crypto via Yahoo Finance "
-            "tickers like 'BTC-USD', which may be simpler for most uses."
-        )
-
-
-class InteractiveBrokersLoader(DataLoader):
-    """Extension point -- requires `ib_insync` (or the official `ibapi`) and
-    a running TWS/IB Gateway connection, which can't be provisioned in this
-    environment. Left as a stub."""
-
-    def load(self, symbol, start=None, end=None, lookback_days=None):
-        raise NotImplementedError(
-            "InteractiveBrokersLoader is a stub -- requires a live TWS/IB "
-            "Gateway connection via ib_insync. Implement _fetch_raw() there."
-        )
-
-
-LOADERS = {
-    "yahoo": YahooFinanceLoader,
-    "csv": CSVLoader,
-    "polygon": PolygonLoader,
-    "alphavantage": AlphaVantageLoader,
-    "binance": BinanceLoader,
-    "ibkr": InteractiveBrokersLoader,
-}
-
-
-def get_loader(name, **kwargs):
-    if name not in LOADERS:
-        raise ValueError(f"Unknown data source '{name}'. Options: {list(LOADERS)}")
-    return LOADERS[name](**kwargs)

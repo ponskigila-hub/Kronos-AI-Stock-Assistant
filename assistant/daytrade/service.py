@@ -8,15 +8,12 @@ run them in background jobs when used from Flask.
 from __future__ import annotations
 
 import datetime
-import json
-import os
 from typing import Any, Optional
 
 # Local modules (same package)
 from . import entry as entry_mod
 from . import exit_plan as exit_mod
 from . import scan as scan_mod
-from . import size as size_mod
 
 
 # Default liquid universe for quick scans (page-friendly; not thousands of names)

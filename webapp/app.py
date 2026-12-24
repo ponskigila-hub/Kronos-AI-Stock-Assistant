@@ -32,7 +32,7 @@ from flask import (
 
 from assistant.core_assistant import StockAssistant
 from assistant import watchlist as watchlist_store
-from assistant import data_fetcher, indicators, forecaster as forecaster_mod, charts, config as assistant_config
+from assistant import data_fetcher, forecaster as forecaster_mod, charts, config as assistant_config
 from assistant import portfolio_analysis, fundamentals, watchlist_extras
 from assistant import news as news_mod, llm as llm_mod
 from assistant import storage as storage_mod

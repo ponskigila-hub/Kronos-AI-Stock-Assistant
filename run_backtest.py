@@ -6,7 +6,7 @@ Examples:
     # Single asset, default horizons, full history
     python run_backtest.py --tickers AAPL
 
-    # Multi-asset (requirement #11 -- same code, different list)
+    # Multi-asset (same code, different list)
     python run_backtest.py --tickers AAPL MSFT NVDA TSLA SPY BTC-USD ETH-USD
 
     # Rolling window instead of expanding, custom horizons

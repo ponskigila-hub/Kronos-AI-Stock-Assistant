@@ -8,10 +8,8 @@ This is a research aid, not financial advice. Nothing places an order.
 """
 from __future__ import annotations
 
-from typing import Any, Optional
 
 import numpy as np
-import pandas as pd
 
 from . import data_fetcher, fundamentals, indicators, forecaster
 from .config import DEFAULT_PRED_LEN

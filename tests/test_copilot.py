@@ -8,7 +8,6 @@ and that answer() degrades to None (triggering the existing
 general_chat() fallback in core_assistant.py) whenever the client isn't
 available, without ever raising.
 """
-import pytest
 
 from assistant import copilot
 

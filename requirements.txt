@@ -1,5 +1,4 @@
 numpy
-pandas
 torch>=2.0.0
 
 einops==0.8.1
@@ -16,7 +15,6 @@ requests>=2.31.0           # Finnhub/NewsAPI news sources (item #3, optional); a
                             # assistant/providers/twelvedata_provider.py (optional 2nd data provider)
 python-dotenv>=1.0.0       # load .env config
 Flask>=3.0.0                # webui + WhatsApp webhook + webapp/ (unified browser UI)
-flask-cors>=4.0.0
 discord.py>=2.3.0          # Discord bot integration (item #9, optional)
 twilio>=9.0.0               # WhatsApp bot integration via Twilio (item #9, optional)
 kaleido>=0.2.1              # export Plotly charts to PNG for Discord/WhatsApp (optional)

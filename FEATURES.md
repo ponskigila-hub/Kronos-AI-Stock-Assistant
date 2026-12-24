@@ -1,7 +1,7 @@
 # Kronos features — what each one does
 
 Every feature below was exercised against the running app on 12 December 2026 and again on 19 December 2026
-(real Yahoo Finance data, Kronos-base model on CPU). Measured results are in the README under *Evaluation*. "Tested" shows the result;
+(real Yahoo Finance data, Kronos-base model on CPU). Measured results are in [docs/EVALUATION.md](docs/EVALUATION.md). "Tested" shows the result;
 🔧 marks bugs the test found and that are now fixed (each has a regression test in `tests/test_regressions.py`).
 
 **New here? Use three things:** type a ticker on the home page → read the **Stock** page →
@@ -58,7 +58,7 @@ press **Forecast**. Everything else is optional.
 - Forecasts on CPU take from under a minute to several minutes. A GPU makes them much faster.
 - Data comes from Yahoo Finance and may be delayed or occasionally wrong.
 - Nothing here places orders. Forecasts are scenarios, not advice.
-- **Measured accuracy:** over 64 historical 14-day forecasts (6 US + 2 IDX stocks), the old settings averaged 11.6% error and predicted a fall two times out of three. The current settings (128-day context, 20% of the move) average 5.8%, the same as "price stays the same", with no bias and ~80% of real prices inside the range. Use the range, not the centre line.
+- **Measured accuracy:** the range is the useful output. The centre line does not predict direction. See the charts in the [README](README.md#how-accurate-is-it).
 - **Forecast range:** width comes from a volatility forecast (recent + long-run, calibrated to ~80% of past outcomes), so it widens after market shocks and narrows when markets are calm.
 - **Invest plan → Odds check (Time Machine):** how often this stock's own past daily moves reached each target before the stop. No model, so no up/down lean.
 - **Fundamentals → DCF:** values the company from approximate owner earnings (operating cash flow − capex − stock pay), with a low/base/high range and a 2/3 "buy below" price. Not shown for banks, or when statements and share price use different currencies.

@@ -51,7 +51,7 @@ walk-forward window, and a model that predicted "down" on 100% of bars:
    `anchor_to_last_close=False` if you specifically want Kronos's raw
    unadjusted output for model diagnosis.
 2. **Internal sample averaging raised from 1 to 5**
-   (`DEFAULT_KRONOS_SAMPLE_COUNT=5` in `.env.example`). Kronos's own
+   (`DEFAULT_KRONOS_SAMPLE_COUNT`, now 8 in `.env.example`). Kronos's own
    `sample_count` parameter averages multiple internal samples into one
    forecast -- a single sample is noisier. This trades some speed for a
    smoother, more representative forecast.
@@ -89,8 +89,8 @@ window drags the forecast toward that mean.
   Drift blending is off (`FORECAST_DRIFT_BLEND=0`).
 - **Result**: held-out 14-day error 5.80% vs 5.77% for "no change", bias -0.2%,
   about 80% of real prices inside the range. Before: 11.6% error, 41% inside.
-  The forecast is now unbiased and its range is calibrated, but it does **not**
-  beat "no change" on the centre line.
+  The range is calibrated, but the centre line does **not** beat "no change", and a
+  later 180-forecast test found it leans against the trend (see `docs/EVALUATION.md`).
 - **Range check**: every Kronos forecast records its P10-P90 band, and the report
   shows how often the real price ended inside it (`band_coverage` in
   `metrics_by_model_horizon.csv`). About 80% means well calibrated; much lower
@@ -171,26 +171,6 @@ automatic effect on backtesting specifically:
   sweeping many tickers × many windows -- otherwise LRU eviction may push
   out a window before you get back to reusing it.
 
-### Comparing Kronos-mini/small/base for backtesting (new)
-
-The "Kronos-small vs Kronos-base A/B test" idea below (under "Other
-recommended next steps") is now a one-command tool instead of a manual
-`KRONOS_MODEL_ID` swap-and-rerun: `benchmarking/model_benchmark.py`
-runs `run_backtest.py` once per model variant (mini/small/base) in a
-clean process each -- required since `model_loader.py` is a deliberate
-one-model-per-process singleton -- and aggregates MAE/RMSE/MAPE/directional
-accuracy plus latency and memory into one comparison table.
-```bash
-# sanity check first, same spirit as --max-windows above
-python benchmarking/model_benchmark.py --models mini small --tickers AAPL --max-windows 5
-
-# full comparison
-python benchmarking/model_benchmark.py
-```
-See `IMPROVEMENTS_REPORT.md` for the full design rationale (why each
-model needs its own process, why mini's different tokenizer/context
-length matters) if you're curious how it works under the hood.
-
 ### `--max-windows` samples the *earliest* history, not a spread (methodological)
 
 Worth knowing exactly what capping windows does: `WalkForwardValidator`
@@ -260,7 +240,7 @@ python run_backtest.py --tickers AAPL --max-windows 5
 # once that looks right, run it for real
 python run_backtest.py --tickers AAPL --horizons 1 3 5 7 14 30
 
-# multi-asset (requirement #11) -- same code, just a longer list
+# several tickers -- same code, just a longer list
 python run_backtest.py --tickers AAPL MSFT NVDA TSLA SPY BTC-USD ETH-USD
 ```
 
@@ -318,9 +298,9 @@ potentially hundreds of forward passes. Always start with `--max-windows` small
 while you dial in settings, then remove it for the full run -- ideally on a machine
 with a GPU, or plan for a long CPU run.
 
-## Requirement -> file map
+## Where each part lives
 
-| # | Requirement | File |
+| # | What it covers | File |
 |---|---|---|
 | 1 | Walk-forward validation (expanding/rolling, configurable horizon/step) | `backtesting/walk_forward.py` |
 | 2 | Multiple forecast horizons | `WalkForwardValidator(horizons=(1,3,5,7,14,30))` |
@@ -383,23 +363,8 @@ runner.run()
 
 ## Honest notes on scope
 
-The brief asked for a very large system; here's exactly what's simplified,
-optional-and-skipped, or stubbed, and why:
+What is simplified, and why:
 
-- **LSTM and Prophet benchmarks are not implemented** (`backtesting/benchmarks.py`
-  raises `NotImplementedError` with guidance). Both were marked "(optional)" in the
-  brief, and both need a much heavier dependency (`tensorflow`/`keras`,
-  `prophet`+`cmdstanpy`) that would roughly double install size/time for something
-  optional. Naive, drift, moving-average, linear-regression, and ARIMA are all
-  fully implemented and run by default.
-- **Bayesian hyperparameter optimization is a stub** (`backtesting/hyperparam_search.py:bayesian_search`).
-  Also marked optional. Grid search and random search are fully implemented and
-  cover the requirement without adding `scikit-optimize` as a hard dependency.
-- **Polygon, Alpha Vantage, Binance, and Interactive Brokers data loaders are
-  stubs** (`backtesting/data_loaders.py`) that raise `NotImplementedError` with
-  clear extension instructions. These need paid API keys / SDKs / a live broker
-  connection that can't be provisioned generically. Yahoo Finance and CSV loaders
-  are fully implemented and are what `BacktestRunner` uses by default.
 - **Trading simulation is single-position, one trade per walk-forward window**
   (enter at the split date, exit at the end of the horizon) rather than a full
   multi-asset portfolio/order-book simulator. This is a standard, honest way to
@@ -411,10 +376,5 @@ optional-and-skipped, or stubbed, and why:
   statistical regime-detection model (e.g. a Hidden Markov Model). Good enough to
   see "does accuracy hold up in a downtrend," not a research-grade regime model.
 - **RMSLE** returns NaN when any actual/predicted price is <= 0, since log of a
-  non-positive number is undefined -- not expected to trigger for real stock/crypto
-  prices, but included for completeness per the brief.
-
-Everything else in the original 12-point brief is fully implemented and was
-smoke-tested with synthetic data end-to-end (walk-forward splitting, all metrics,
-trading simulation, portfolio metrics, residual diagnostics, regime splitting, and
-every plot) before being handed to you.
+  non-positive number is undefined; real stock and crypto prices do not
+  trigger this.

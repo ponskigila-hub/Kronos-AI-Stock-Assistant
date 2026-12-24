@@ -92,17 +92,6 @@ def _market_share_proxy(rows: list[dict]) -> dict[str, Optional[float]]:
     return out
 
 
-def _rank_note(target: str, rows: list[dict], key: str, higher_better: bool = True) -> str:
-    scored = [(r["ticker"], r.get(key)) for r in rows if r.get(key) is not None]
-    if len(scored) < 2:
-        return ""
-    scored.sort(key=lambda x: x[1], reverse=higher_better)
-    rank = next((i + 1 for i, (t, _) in enumerate(scored) if t == target), None)
-    if rank is None:
-        return ""
-    return f"ranks {rank}/{len(scored)} on {key.replace('_', ' ')}"
-
-
 def analyze_competitors(ticker: str, peer_tickers: list[str]) -> dict[str, Any]:
     ticker = (ticker or "").strip().upper()
     peers = []

@@ -1,9 +1,6 @@
 """
-Requirement #10: hyperparameter search over window size, horizon,
-temperature, top_p, and sampling strategy (n_runs). Grid + random search are
-implemented directly (no extra dependency). Bayesian optimization is
-optional per the brief; wired up as an opt-in path via `scikit-optimize` if
-installed, otherwise raises a clear message instead of silently no-op'ing.
+Hyperparameter search over window size, horizon,
+temperature, top_p, and sampling strategy (n_runs). Grid + random search.
 """
 import itertools
 import random
@@ -92,25 +89,3 @@ def random_search(df, param_distributions, n_iter=10, horizons=(5, 14, 30),
 
     records.sort(key=lambda r: (r[score_metric] != r[score_metric], r[score_metric]), reverse=not minimize)
     return records
-
-
-def bayesian_search(df, param_space, n_calls=15, **kwargs):
-    """
-    Optional (per the brief). Requires `scikit-optimize`
-    (pip install scikit-optimize). Not installed by default since grid/random
-    search cover the requirement without the extra dependency.
-    """
-    try:
-        from skopt import gp_minimize
-        from skopt.space import Real, Integer
-    except ImportError:
-        raise ImportError(
-            "bayesian_search requires scikit-optimize: pip install scikit-optimize. "
-            "grid_search() and random_search() in this same module work without it."
-        )
-    raise NotImplementedError(
-        "Bayesian optimization is an optional extension point. With "
-        "scikit-optimize installed, wrap _evaluate_params() as the "
-        "objective passed to skopt.gp_minimize() over your chosen "
-        "skopt.space dimensions (e.g. Real(0.5,1.5,name='T'))."
-    )

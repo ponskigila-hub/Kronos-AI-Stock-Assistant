@@ -5,7 +5,6 @@ JSON-safe dict (never a DataFrame) and that failures degrade to
 (no network, no model, no real backtest).
 """
 import pandas as pd
-import pytest
 
 from assistant import tools
 from assistant.data_fetcher import TickerNotFoundError

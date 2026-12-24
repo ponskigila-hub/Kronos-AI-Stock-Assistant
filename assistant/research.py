@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Optional
 
 from .config import RESEARCH_THESIS_PATH
 from . import storage

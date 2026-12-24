@@ -65,12 +65,6 @@ _TICKER_RE = re.compile(r"^[A-Z0-9\.\-\^=]{1,12}$")
 _validation_cache = {}
 
 
-def resolve_alias(text):
-    """Map a free-text company/asset name to a ticker symbol if known."""
-    key = text.strip().lower()
-    return COMPANY_ALIASES.get(key)
-
-
 def looks_like_ticker(token):
     """Cheap structural check before we hit the network."""
     return bool(_TICKER_RE.match(token.upper()))

@@ -30,9 +30,8 @@ directly to the internet without addressing at least one of these:
   protection if it has one) -- a few lines of config, not a real user
   system, but stops randoms from finding it.
 - **Better**: add a real login (Flask-Login + a users table) before putting
-  it anywhere public. Not built here -- see `WEBAPP_README.md`'s "What I'd
-  recommend adding next" for the seam to extend (`_user_id()` in
-  `webapp/app.py` is where session-based identity currently lives).
+  it anywhere public. Not built here -- extend `_user_id()` in
+  `webapp/app.py`, where session-based identity currently lives.
 - **Always**: run behind HTTPS (see nginx/Caddy configs below) and set a
   real `WEBAPP_SECRET_KEY` (see each option below) -- the default in
   `webapp/app.py` is a placeholder, not safe to ship as-is.

@@ -1,9 +1,8 @@
 """
-Requirement #5: full portfolio performance metric suite, computed from the
+Full portfolio performance metric suite, computed from the
 trades/equity curve produced by backtesting.trading_simulator.TradingSimulator.
 """
 import numpy as np
-import pandas as pd
 
 
 def _returns_from_equity(equity_df):
