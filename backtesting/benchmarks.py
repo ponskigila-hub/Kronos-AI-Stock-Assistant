@@ -1,5 +1,5 @@
 """
-Requirement #6: baseline forecasters, all sharing the same predict_fn(train_df,
+Baseline forecasters, all sharing the same predict_fn(train_df,
 horizon) -> array signature as backtesting.kronos_adapter.make_kronos_predict_fn,
 so they drop straight into WalkForwardValidator.run().
 
@@ -8,14 +8,7 @@ Included, fully working, no extra heavy dependencies:
   - drift_forecast        (last close + average historical daily drift)
   - moving_average_forecast (flat: repeat the trailing N-day average)
   - linear_regression_forecast (numpy polyfit trend extrapolation)
-  - arima_forecast         (statsmodels, if installed -- optional per the brief)
-
-Explicitly NOT implemented (both marked "(optional)" in the original spec,
-and both require a much heavier dependency -- tensorflow/keras for LSTM,
-`prophet`/`cmdstanpy` for Prophet -- that would roughly double install size
-and time for something optional):
-  - lstm_forecast     -> raises NotImplementedError with guidance
-  - prophet_forecast  -> raises NotImplementedError with guidance
+  - arima_forecast         (statsmodels, if installed)
 """
 import numpy as np
 
@@ -71,27 +64,6 @@ def arima_forecast(train_df, horizon, order=(5, 1, 0), price_col="close"):
         # non-stationary edge cases) -- fall back to naive rather than
         # crashing the whole walk-forward run.
         return naive_forecast(train_df, horizon, price_col)
-
-
-def lstm_forecast(train_df, horizon, price_col="close"):
-    raise NotImplementedError(
-        "LSTM benchmark is optional and not implemented here -- it needs "
-        "tensorflow/keras (a large extra dependency) plus a training loop "
-        "re-run on every walk-forward window, which is expensive. To add "
-        "it: pip install tensorflow, build a small windowed LSTM trained on "
-        "train_df[price_col], and return its horizon-step forecast as a "
-        "numpy array to match this module's function signature."
-    )
-
-
-def prophet_forecast(train_df, horizon, price_col="close"):
-    raise NotImplementedError(
-        "Prophet benchmark is optional and not implemented here -- it needs "
-        "the `prophet` package (pulls in cmdstanpy/pystan). To add it: "
-        "pip install prophet, fit on a two-column df (ds=timestamps, "
-        "y=train_df[price_col]), and return `forecast['yhat']` for the next "
-        "`horizon` periods as a numpy array."
-    )
 
 
 def get_benchmark_suite(include_arima=True):

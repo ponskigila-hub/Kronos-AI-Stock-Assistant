@@ -103,8 +103,3 @@ def get(preset_key):
 def apply_preset_filters(metrics, preset_key):
     preset = get(preset_key)
     return filters_mod.evaluate_all(metrics, preset["filters"])
-
-
-def preset_weights(preset_key):
-    preset = get(preset_key)
-    return preset.get("weights")

@@ -1,5 +1,5 @@
 """
-Requirement #11: multi-asset support without changing code -- just pass a
+Multi-asset support without changing code -- just pass a
 different ticker list. BacktestRunner ties every other module together into
 one call: fetch data -> walk-forward Kronos + benchmarks -> metrics ->
 trading simulation -> portfolio metrics -> residual analysis -> regime

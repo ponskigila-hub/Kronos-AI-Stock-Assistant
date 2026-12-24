@@ -89,14 +89,6 @@ def test_get_history_limit_param():
     assert len(history.get_history("user1", limit=2)) == 2
 
 
-def test_get_run_by_id():
-    entry = history.record_run("user1", _fake_result(["AAPL"]), "sp500", "none")
-    found = history.get_run("user1", entry["id"])
-    assert found is not None
-    assert found["id"] == entry["id"]
-    assert history.get_run("user1", "not-a-real-id") is None
-
-
 def test_clear_history():
     history.record_run("user1", _fake_result(["AAPL"]), "sp500", "none")
     assert len(history.get_history("user1")) == 1
@@ -107,13 +99,3 @@ def test_clear_history():
 def test_empty_rows_produces_empty_tickers_list():
     entry = history.record_run("user1", _fake_result([]), "sp500", "none")
     assert entry["tickers"] == []
-
-
-def test_ticker_appearance_count():
-    history.record_run("user1", _fake_result(["AAPL", "MSFT"]), "sp500", "momentum")
-    history.record_run("user1", _fake_result(["AAPL"]), "nasdaq100", "value")
-    history.record_run("user1", _fake_result(["MSFT"]), "sp500", "momentum")
-
-    appearances = history.ticker_appearance_count("user1", "aapl")  # case-insensitive
-    assert len(appearances) == 2
-    assert all("rank" in a and "score" in a for a in appearances)

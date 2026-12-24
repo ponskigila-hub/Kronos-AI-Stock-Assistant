@@ -5,7 +5,6 @@ sources (no network, no model, no real filesystem), covering: buying
 (realized P&L, FIFO matching, partial sells), mark-to-market on read,
 and forecast grading (not-yet-due vs. graded, direction-correct logic).
 """
-import time
 
 import pandas as pd
 import pytest

@@ -1,5 +1,5 @@
 """
-Requirement #3: every metric group requested -- regression, forecast bias,
+Every metric group requested -- regression, forecast bias,
 directional, correlation, and financial (hit ratio, information coefficient).
 
 All functions take numpy arrays / pandas Series of equal length and are

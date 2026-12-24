@@ -16,7 +16,6 @@ Type things like:
 """
 import platform
 import subprocess
-import sys
 
 from assistant.core_assistant import StockAssistant
 

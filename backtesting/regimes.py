@@ -1,11 +1,10 @@
 """
-Requirement #9: robustness testing across market regimes. Classifies each
+Robustness testing across market regimes. Classifies each
 bar into a trend regime (bull/bear/sideways) and a volatility regime
 (high/low), then lets you split walk-forward results by regime to see
 whether Kronos's accuracy holds up outside "easy" market conditions.
 """
 import numpy as np
-import pandas as pd
 
 
 def classify_regimes(df, trend_window=60, vol_window=20, trend_threshold=0.05,

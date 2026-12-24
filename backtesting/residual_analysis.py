@@ -1,5 +1,5 @@
 """
-Requirement #8: residual analysis. Uses scipy for the normality test and
+Residual analysis. Uses scipy for the normality test and
 statsmodels for the autocorrelation/heteroscedasticity tests (both already
 in requirements.txt after this update). Every function degrades gracefully
 (returns NaN + a note) instead of crashing if a package is missing or a

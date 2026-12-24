@@ -31,12 +31,6 @@ def _save(path, data):
 # ---------------------------------------------------------------------------
 # Notes
 # ---------------------------------------------------------------------------
-def get_note(user_id, ticker):
-    with _lock:
-        data = _load(WATCHLIST_NOTES_PATH)
-        return data.get(str(user_id), {}).get(ticker.upper(), "")
-
-
 def get_all_notes(user_id):
     with _lock:
         data = _load(WATCHLIST_NOTES_PATH)
@@ -59,13 +53,6 @@ def set_note(user_id, ticker, text):
 # ---------------------------------------------------------------------------
 # Entry zones (buy range)
 # ---------------------------------------------------------------------------
-def get_entry_zone(user_id, ticker):
-    """Returns {"low": float, "high": float} or None if unset."""
-    with _lock:
-        data = _load(WATCHLIST_ENTRY_ZONES_PATH)
-        return data.get(str(user_id), {}).get(ticker.upper())
-
-
 def get_all_entry_zones(user_id):
     with _lock:
         data = _load(WATCHLIST_ENTRY_ZONES_PATH)

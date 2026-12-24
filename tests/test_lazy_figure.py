@@ -4,7 +4,6 @@ function is not called until something actually uses the figure, and that
 once resolved it behaves like the real object for every operation callers
 perform on it (chat_cli.py, discord_bot.py, whatsapp_bot.py).
 """
-import pytest
 
 from assistant.charts import LazyFigure
 

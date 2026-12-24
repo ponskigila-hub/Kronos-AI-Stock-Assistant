@@ -1,12 +1,7 @@
 """Unit tests for forecasting / sizing / feedback-loop upgrades."""
-import math
-import os
-import tempfile
-import time
 
 import numpy as np
 import pandas as pd
-import pytest
 
 
 def _synthetic_closes(n=80, start=100.0, drift=0.2, seed=0):

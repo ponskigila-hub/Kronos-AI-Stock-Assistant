@@ -1,9 +1,8 @@
 """
-Requirement #7: visualization suite. Every function saves a PNG and returns
+Visualization suite. Every function saves a PNG and returns
 the file path, so backtesting/runner.py can call these in a loop and collect
 paths for the final report without holding many figures in memory at once.
 """
-import os
 
 import numpy as np
 import pandas as pd
@@ -95,24 +94,6 @@ def plot_residual_autocorrelation(horizon_df, title, save_path, max_lag=20):
     ax.set_title(title)
     ax.set_xlabel("Lag")
     ax.set_ylabel("Autocorrelation")
-    return _save(fig, save_path)
-
-
-def plot_confidence_interval(horizon_df, title, save_path, low_col=None, high_col=None):
-    """If your horizon_df has low/high confidence-band columns (from
-    multi-run Kronos forecasts), plot them; otherwise just plot actual vs
-    predicted."""
-    fig, ax = plt.subplots(figsize=(12, 6))
-    ax.plot(horizon_df["date"], horizon_df["actual"], label="Actual", linewidth=1.3)
-    ax.plot(horizon_df["date"], horizon_df["predicted"], label="Predicted",
-            linewidth=1.3, linestyle="--", color="#ff7f0e")
-    if low_col and high_col and low_col in horizon_df and high_col in horizon_df:
-        ax.fill_between(horizon_df["date"], horizon_df[low_col], horizon_df[high_col],
-                         color="#ff7f0e", alpha=0.15, label="Confidence range")
-    ax.set_title(title)
-    ax.legend()
-    ax.grid(alpha=0.3)
-    plt.xticks(rotation=45)
     return _save(fig, save_path)
 
 
