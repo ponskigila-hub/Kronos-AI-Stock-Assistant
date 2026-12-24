@@ -205,6 +205,24 @@ across the tested horizons. The quick UI reports only the primary (longest)
 horizon. A p-value is omitted if there are fewer than 20 paired origins.
 This is a forecast-loss comparison, not a test of trading strategy returns.
 
+## How far to trust the simulated trading result
+
+A profit in a backtest can be luck, so every result now answers four questions (`trade_checks` in
+`backtesting/significance.py`; the columns are in `portfolio_metrics_by_horizon.csv`):
+
+| Question | How it is answered |
+|---|---|
+| **Skill or luck?** | The same buys and sells are shuffled over the test dates 5,000 times. If the shuffled versions do as well more than 5% of the time, there is no evidence of timing skill. Needs 20 forecasts. |
+| **What else could have happened?** | The trades are redrawn at random 5,000 times. The report shows the range that holds 90% of the results. |
+| **Do costs eat it?** | The cost per side at which the average trade breaks even. Compare it with what your broker charges. |
+| **Is it only one side?** | Buys and sells are counted and averaged separately. A strategy that only gains on buys may just be riding a rising market. |
+
+The shuffle treats test dates as independent, so keep `--step-size` at least as long as the horizon.
+These are standard methods, chosen after reviewing a friend's backtesting framework.
+
+**Fixed at the same time:** Sharpe, volatility and drawdown used to ignore the first trade. A test that lost 50% on its first
+trade reported 0% drawdown. Results saved before this fix should be run again.
+
 ## Other recommended next steps (not yet automated -- manual for now)
 
 - **Multi-ticker sweep**: run the same settings across several tickers

@@ -44,9 +44,11 @@ class TradingSimulator:
 
         trades = []
         capital = float(starting_capital)
-        equity_curve = []
+        horizon_df = horizon_df.sort_values("split_date")
+        # Start from the money put in, so the first trade counts in Sharpe and drawdown.
+        equity_curve = [{"date": horizon_df["split_date"].iloc[0], "equity": capital}]
 
-        for _, row in horizon_df.sort_values("split_date").iterrows():
+        for _, row in horizon_df.iterrows():
             origin_close = float(row["prev_actual"])
             entry_price = float(row.get("entry_price", origin_close))
             exit_price_actual = float(row["actual"])
